@@ -151,7 +151,7 @@
 
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
+    html { scroll-behavior: auto; }
     body { font-family: 'Noto Sans SC', 'Outfit', sans-serif; background: #F0FDF4; overflow-x: hidden; }
     h1, h2, h3 { text-wrap: balance; }
     p { text-wrap: pretty; }
@@ -1106,6 +1106,63 @@
       opacity: 0.25;
       letter-spacing: 0.5px;
     }
+
+    /* ===== 选项卡导航 ===== */
+    .site-tabs {
+      position: fixed;
+      top: 34px;
+      left: 0;
+      right: 0;
+      z-index: 55;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .site-tabs__inner {
+      pointer-events: auto;
+      display: flex;
+      gap: 4px;
+      padding: 6px;
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(34, 197, 94, 0.16);
+      border-radius: 999px;
+      box-shadow: 0 8px 28px rgba(5, 46, 22, 0.1);
+      max-width: calc(100vw - 24px);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .site-tabs__inner::-webkit-scrollbar { display: none; }
+    .site-tabs__btn {
+      flex: 0 0 auto;
+      border: 0;
+      background: transparent;
+      color: #14532D;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1;
+      padding: 9px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      font-family: 'Noto Sans SC', sans-serif;
+      white-space: nowrap;
+    }
+    .site-tabs__btn:hover { background: rgba(34, 197, 94, 0.1); }
+    .site-tabs__btn.is-active {
+      background: #16A34A;
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(22, 163, 74, 0.35);
+    }
+    .site-tab-panel { display: none; }
+    .site-tab-panel.is-active { display: block; animation: tabFadeIn 0.4s ease both; }
+    @keyframes tabFadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @media (max-width: 640px) {
+      .site-tabs { top: 60px; }
+      .site-tabs__inner { justify-content: flex-start; max-width: calc(100vw - 20px); }
+      .site-tabs__btn { padding: 8px 12px; font-size: 12px; }
+    }
   </style>
 </head>
 
@@ -1115,6 +1172,20 @@
   <div id="announce" class="fixed top-0 left-0 w-full z-[60] bg-primary text-white text-center text-xs py-1.5 font-medium tracking-wide" >
     2026-2027学年第一学期任务管理与报销通道已开启 &nbsp;·&nbsp; 任务指派·竞标·报销一站式完成
   </div>
+
+  <!-- ===== 选项卡导航 ===== -->
+  <nav class="site-tabs" aria-label="页面导航">
+    <div class="site-tabs__inner" role="tablist">
+      <button class="site-tabs__btn is-active" data-tab="home" role="tab" aria-selected="true">首页</button>
+      <button class="site-tabs__btn" data-tab="features" role="tab" aria-selected="false">功能概览</button>
+      <button class="site-tabs__btn" data-tab="assign" role="tab" aria-selected="false">任务指派</button>
+      <button class="site-tabs__btn" data-tab="bid" role="tab" aria-selected="false">任务竞标</button>
+      <button class="site-tabs__btn" data-tab="process" role="tab" aria-selected="false">报销管理</button>
+      <button class="site-tabs__btn" data-tab="stats" role="tab" aria-selected="false">数据概览</button>
+      <button class="site-tabs__btn" data-tab="milestones" role="tab" aria-selected="false">发展历程</button>
+      <button class="site-tabs__btn" data-tab="start" role="tab" aria-selected="false">开始使用</button>
+    </div>
+  </nav>
 
   <!-- ===== StaggeredMenu 导航 ===== -->
   <div class="sm-wrapper" id="sm-wrapper">
@@ -2405,6 +2476,12 @@
           stagger: 0.02, duration: 0.6, ease: 'power2.out',
           delay: 0.6
         });
+        // SplitText 会把渐变文字拆成子元素，导致渐变丢失 → 给高亮字符补上浅绿色
+        heroTitleEl.querySelectorAll('#hero-shiny div').forEach((ch) => {
+          ch.style.color = '#A7F3D0';
+          ch.style.webkitTextFillColor = '#A7F3D0';
+          ch.style.backgroundImage = 'none';
+        });
       }
     }
 
@@ -2663,7 +2740,6 @@
       }\`;
 
       const ctn = document.getElementById('aurora-bg');
-      if (!ctn) return;
 
       const renderer = new Renderer({ alpha: true, premultipliedAlpha: true, antialias: true });
       const gl = renderer.gl;
@@ -3081,6 +3157,72 @@
       });
     })();
     } // end if (!prefersReducedMotion)
+
+    // ===== 选项卡切换（替代长页面下滑） =====
+    (function initSiteTabs() {
+      // 禁止浏览器恢复上一次的滚动位置，避免首屏被顶起
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+      const groups = {
+        home: ['hero'],
+        features: ['features', 'marquee'],
+        assign: ['assign'],
+        bid: ['bid'],
+        process: ['process'],
+        stats: ['stats', 'clubs'],
+        milestones: ['milestones'],
+        start: ['start'],
+      };
+      const buttons = Array.from(document.querySelectorAll('.site-tabs__btn'));
+
+      Object.entries(groups).forEach(([key, ids]) => {
+        ids.forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) { el.dataset.tabPanel = key; el.classList.add('site-tab-panel'); }
+        });
+      });
+
+      function activate(key, updateHash = true) {
+        const target = groups[key] ? key : 'home';
+        document.querySelectorAll('.site-tab-panel').forEach((el) => {
+          const on = el.dataset.tabPanel === target;
+          el.classList.toggle('is-active', on);
+          el.style.display = on ? 'block' : 'none';
+        });
+        buttons.forEach((b) => {
+          const on = b.dataset.tab === target;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        if (updateHash && history.replaceState) {
+          history.replaceState(null, '', target === 'home' ? location.pathname + location.search : '#' + target);
+        }
+        const root = document.documentElement;
+        const prev = root.style.scrollBehavior;
+        root.style.scrollBehavior = 'auto';
+        window.scrollTo(0, 0);
+        requestAnimationFrame(() => { root.style.scrollBehavior = prev; });
+        if (window.ScrollTrigger) ScrollTrigger.refresh();
+        // refresh 可能因布局重算再次改动滚动位置，这里再兜底一次
+        window.scrollTo(0, 0);
+        requestAnimationFrame(() => window.scrollTo(0, 0));
+      }
+
+      buttons.forEach((b) => b.addEventListener('click', () => activate(b.dataset.tab)));
+      document.addEventListener('click', (e) => {
+        const a = e.target.closest('a[href^="#"]');
+        if (!a) return;
+        const key = a.getAttribute('href').slice(1);
+        if (groups[key]) { e.preventDefault(); activate(key); }
+      }, true);
+
+      activate((location.hash || '').replace('#', '') || 'home', false);
+
+      // 图片/字体加载完成后可能触发浏览器滚动锚定，加载结束再回到顶部
+      window.addEventListener('load', () => {
+        if (!location.hash) window.scrollTo(0, 0);
+      });
+    })();
   </script>
 
 </body>
