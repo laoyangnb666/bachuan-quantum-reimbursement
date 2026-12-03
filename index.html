@@ -1,0 +1,3087 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>巴川量子国际部 · 综合管理平台</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Outfit + Noto Sans SC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet" />
+
+  <!-- GSAP + Plugins (Local) -->
+  <script src="assets/gsap/gsap.min.js"></script>
+  <script src="assets/gsap/ScrollTrigger.min.js"></script>
+  <script src="assets/gsap/SplitText.min.js"></script>
+  <script src="assets/gsap/ScrollSmoother.min.js"></script>
+  <script src="assets/gsap/DrawSVGPlugin.min.js"></script>
+  <script src="assets/gsap/ScrambleTextPlugin.min.js"></script>
+
+  <!-- OGL + Lightfall (ES Module) -->
+  <script type="module">
+  import { Renderer, Program, Mesh, Triangle } from 'https://esm.sh/ogl@1.0.11';
+
+  const MAX_COLORS = 8;
+  function hexToRGB(hex) {
+    const c = hex.replace('#','').padEnd(6,'0');
+    return [parseInt(c.slice(0,2),16)/255, parseInt(c.slice(2,4),16)/255, parseInt(c.slice(4,6),16)/255];
+  }
+  function prepColors(input) {
+    const base = (input && input.length ? input : ['#052E16','#15803D','#22C55E','#10B981','#A7F3D0']).slice(0, MAX_COLORS);
+    const count = base.length;
+    const arr = [];
+    for (let i = 0; i < MAX_COLORS; i++) arr.push(hexToRGB(base[Math.min(i, base.length-1)]));
+    const avg = [0,0,0];
+    for (let i = 0; i < count; i++) { avg[0]+=arr[i][0]; avg[1]+=arr[i][1]; avg[2]+=arr[i][2]; }
+    avg[0]/=count; avg[1]/=count; avg[2]/=count;
+    return { arr, count, avg };
+  }
+
+  const vertex = window._lfVertex;
+  const fragment = window._lfFragment1 + window._lfFragment2;
+
+  const container = document.getElementById('lightfall-bg');
+  if (container) {
+    const colors = ['#052E16','#15803D','#22C55E','#10B981','#A7F3D0'];
+    const backgroundColor = '#052E16';
+    const renderer = new Renderer({ dpr: window.devicePixelRatio || 1, alpha: true, antialias: true });
+    const gl = renderer.gl;
+    const canvas = gl.canvas;
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
+    canvas.style.display = 'block';
+    container.appendChild(canvas);
+
+    const { arr, count, avg } = prepColors(colors);
+    const uniforms = {
+      iResolution: { value: [gl.drawingBufferWidth, gl.drawingBufferHeight, 1] },
+      iMouse: { value: [0, 0] },
+      iTime: { value: 0 },
+      uColor0: { value: arr[0] }, uColor1: { value: arr[1] },
+      uColor2: { value: arr[2] }, uColor3: { value: arr[3] },
+      uColor4: { value: arr[4] }, uColor5: { value: arr[5] },
+      uColor6: { value: arr[6] }, uColor7: { value: arr[7] },
+      uColorCount: { value: count },
+      uBgColor: { value: hexToRGB(backgroundColor) },
+      uMouseColor: { value: avg },
+      uSpeed: { value: 0.5 },
+      uStreakCount: { value: 4 },
+      uStreakWidth: { value: 1.2 },
+      uStreakLength: { value: 1.0 },
+      uGlow: { value: 1.2 },
+      uDensity: { value: 0.6 },
+      uTwinkle: { value: 0.8 },
+      uZoom: { value: 3 },
+      uBgGlow: { value: 0.6 },
+      uOpacity: { value: 1 },
+      uMouseEnabled: { value: 1 },
+      uMouseStrength: { value: 0.5 },
+      uMouseRadius: { value: 1 }
+    };
+
+    const program = new Program(gl, { vertex, fragment, uniforms });
+    const geometry = new Triangle(gl);
+    const mesh = new Mesh(gl, { geometry, program });
+
+    const mouseTarget = [0, 0];
+    const mouseDampening = 0.15;
+    let lastTime = 0;
+
+    function resize() {
+      const rect = container.getBoundingClientRect();
+      renderer.setSize(rect.width, rect.height);
+      uniforms.iResolution.value = [gl.drawingBufferWidth, gl.drawingBufferHeight, 1];
+    }
+    resize();
+    const ro = new ResizeObserver(resize);
+    ro.observe(container);
+
+    canvas.addEventListener('pointermove', function(e) {
+      const rect = canvas.getBoundingClientRect();
+      const scale = renderer.dpr || 1;
+      mouseTarget[0] = (e.clientX - rect.left) * scale;
+      mouseTarget[1] = (rect.height - (e.clientY - rect.top)) * scale;
+    });
+
+    function loop(t) {
+      requestAnimationFrame(loop);
+      uniforms.iTime.value = t * 0.001;
+      if (!lastTime) lastTime = t;
+      const dt = (t - lastTime) / 1000;
+      lastTime = t;
+      const tau = Math.max(1e-4, mouseDampening);
+      let factor = 1 - Math.exp(-dt / tau);
+      if (factor > 1) factor = 1;
+      const cur = uniforms.iMouse.value;
+      cur[0] += (mouseTarget[0] - cur[0]) * factor;
+      cur[1] += (mouseTarget[1] - cur[1]) * factor;
+      try { renderer.render({ scene: mesh }); } catch(e) { console.error(e); }
+    }
+    requestAnimationFrame(loop);
+  }
+  </script>
+
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#15803D',
+            'primary-light': '#22C55E',
+            secondary: '#10B981',
+            accent: '#A7F3D0',
+            gold: '#D9F99D',
+            dark: '#052E16',
+            surface: '#F0FDF4',
+            card: '#FFFFFF',
+          },
+          fontFamily: {
+            display: ['Outfit', 'Noto Sans SC', 'sans-serif'],
+            body: ['Noto Sans SC', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Noto Sans SC', 'Outfit', sans-serif; background: #F0FDF4; overflow-x: hidden; }
+    h1, h2, h3 { text-wrap: balance; }
+    p { text-wrap: pretty; }
+
+    /* Focus-visible ring */
+    a:focus-visible, button:focus-visible {
+      outline: 2px solid #22C55E;
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+
+    /* 自定义滚动条 */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #F0FDF4; }
+    ::-webkit-scrollbar-thumb { background: #22C55E; border-radius: 3px; }
+    /* ===== StaggeredMenu 导航（全尺寸） ===== */
+    .sm-wrapper {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 60;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .sm-wrapper[data-open] { pointer-events: auto; }
+    .sm-header {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.5em 1.2em;
+      background: transparent;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .sm-header > * { pointer-events: auto; }
+    .sm-logo { display: flex; align-items: center; user-select: none; }
+    .sm-logo img { display: block; height: 32px; width: auto; object-fit: contain; border-radius: 8px; }
+    .sm-toggle {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      color: #A7F3D0;
+      font-weight: 500;
+      line-height: 1;
+      overflow: visible;
+      font-family: 'Outfit', 'Noto Sans SC', sans-serif;
+    }
+    .sm-toggle:focus-visible {
+      outline: 2px solid #22C55Eaa;
+      outline-offset: 4px;
+      border-radius: 4px;
+    }
+    .sm-toggle-textWrap {
+      position: relative;
+      display: inline-block;
+      height: 1em;
+      overflow: hidden;
+      white-space: nowrap;
+      width: 3.2em;
+    }
+    .sm-toggle-textInner {
+      display: flex;
+      flex-direction: column;
+      line-height: 1;
+    }
+    .sm-toggle-line {
+      display: block;
+      height: 1em;
+      line-height: 1;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .sm-icon {
+      position: relative;
+      width: 14px;
+      height: 14px;
+      flex: 0 0 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      will-change: transform;
+    }
+    .sm-icon-line {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 100%;
+      height: 2px;
+      background: currentColor;
+      border-radius: 2px;
+      transform: translate(-50%, -50%);
+      will-change: transform;
+    }
+    .sm-prelayers {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: clamp(260px, 80vw, 420px);
+      pointer-events: none;
+      z-index: 5;
+      opacity: 0;
+    }
+    .sm-prelayer {
+      position: absolute;
+      top: 0;
+      right: 0;
+      height: 100%;
+      width: 100%;
+      transform: translateX(0);
+      opacity: 0;
+    }
+    .sm-panel {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: clamp(260px, 80vw, 420px);
+      height: 100%;
+      background: rgba(255,255,255,0.97);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      padding: 5em 1.5em 2em 1.5em;
+      overflow-y: auto;
+      z-index: 10;
+      pointer-events: auto;
+      opacity: 0;
+    }
+    .sm-panel-inner {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .sm-panel-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+    .sm-panel-item {
+      position: relative;
+      color: #052E16;
+      font-weight: 600;
+      font-size: 2rem;
+      cursor: pointer;
+      line-height: 1;
+      letter-spacing: -1px;
+      transition: background 0.25s, color 0.25s;
+      display: inline-block;
+      text-decoration: none;
+      padding-right: 1em;
+    }
+    .sm-panel-itemLabel {
+      display: inline-block;
+      will-change: transform;
+      transform-origin: 50% 100%;
+    }
+    .sm-panel-item:hover {
+      color: #15803D;
+    }
+    .sm-panel-list[data-numbering] { counter-reset: smItem; }
+    .sm-panel-list[data-numbering] .sm-panel-item::after {
+      counter-increment: smItem;
+      content: counter(smItem, decimal-leading-zero);
+      position: absolute;
+      top: 0.15em;
+      right: 0;
+      font-size: 12px;
+      font-weight: 400;
+      color: #22C55E;
+      letter-spacing: 0;
+      pointer-events: none;
+      user-select: none;
+      opacity: var(--sm-num-opacity, 0);
+    }
+    .sm-socials {
+      margin-top: auto;
+      padding-top: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .sm-socials-title {
+      margin: 0;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: #15803D;
+    }
+    .sm-socials-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .sm-socials-link {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #052E16;
+      text-decoration: none;
+      position: relative;
+      padding: 2px 0;
+      display: inline-block;
+      transition: color 0.3s ease, opacity 0.3s ease;
+    }
+    .sm-socials-list:hover .sm-socials-link { opacity: 0.35; }
+    .sm-socials-list:hover .sm-socials-link:hover { opacity: 1; color: #15803D; }
+    .sm-panel-logo {
+      margin-top: auto;
+      padding-top: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .sm-panel-logo img {
+      height: 80px; width: auto; object-fit: contain; border-radius: 12px;
+      opacity: 0.85;
+    }
+    .sm-panel-logo p {
+      font-size: 0.8rem; font-weight: 500; color: #15803D;
+      letter-spacing: 0.05em;
+    }
+
+    /* ===== Lightfall 背景 ===== */
+    #lightfall-bg {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    #lightfall-bg canvas {
+      width: 100% !important;
+      height: 100% !important;
+      display: block;
+    }
+
+    /* ===== 浮动几何装饰 ===== */
+    .geo-float {
+      position: absolute;
+      pointer-events: none;
+    }
+
+    /* ===== 光晕效果 ===== */
+    .glow {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      animation: glow-pulse 6s ease-in-out infinite;
+    }
+    @keyframes glow-pulse {
+      0%, 100% { transform: scale(1); opacity: 0.15; }
+      50% { transform: scale(1.08); opacity: 0.3; }
+    }
+
+    /* ===== 强调文字 ===== */
+    .gradient-text {
+      color: #22C55E;
+      font-weight: 700;
+    }
+
+    /* ===== 磨砂玻璃通用类 ===== */
+    .glass {
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: rgba(255, 255, 255, 0.25);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.06);
+    }
+    .glass-dark {
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: rgba(5, 46, 22, 0.4);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+    }
+    .glass-card {
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      background: rgba(255, 255, 255, 0.35);
+      box-shadow: 0 4px 24px rgba(21, 128, 61, 0.08);
+    }
+    .glass-card:hover {
+      background: rgba(255, 255, 255, 0.5);
+      box-shadow: 0 8px 40px rgba(21, 128, 61, 0.12);
+    }
+
+    /* ===== 数字计数器 ===== */
+    .counter-num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ===== MagicBento ===== */
+    .bento-section { position: relative; user-select: none; }
+    .card-grid {
+      display: grid; gap: 0.5em; padding: 0.75em;
+      max-width: 54em; margin: 0 auto;
+      font-size: clamp(1rem, 0.9rem + 0.5vw, 1.5rem);
+    }
+    .card-responsive-3col { display: grid; gap: 0.5rem; }
+    @media (max-width: 599px) {
+      .card-responsive-3col { grid-template-columns: 1fr; width: 90%; margin: 0 auto; padding: 0.5rem; }
+      .card-responsive-3col .mb-card { width: 100%; min-height: 180px; }
+    }
+    @media (min-width: 600px) and (max-width: 1023px) {
+      .card-responsive-3col { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (min-width: 1024px) {
+      .card-responsive-3col { grid-template-columns: repeat(3, 1fr); }
+    }
+    .mb-card {
+      display: flex; flex-direction: column; justify-content: space-between;
+      position: relative; aspect-ratio: 4/3; min-height: 200px;
+      width: 100%; max-width: 100%; padding: 1.25em;
+      border-radius: 20px; border: 1px solid rgba(34,197,94,0.2);
+      background: #0a1f12; font-weight: 300; overflow: hidden;
+      transition: all 0.3s ease; color: #fff;
+      --glow-x: 50%; --glow-y: 50%; --glow-intensity: 0; --glow-radius: 200px;
+      --glow-color: 34,197,94;
+    }
+    .mb-card:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,0.15); }
+    .mb-card__header { display: flex; gap: 0.75em; justify-content: space-between; position: relative; align-items: flex-start; }
+    .mb-card__content { display: flex; flex-direction: column; position: relative; }
+    .mb-card__label { font-size: 13px; color: #A7F3D0; font-weight: 500; }
+    .mb-card__title { font-weight: 600; font-size: 17px; margin: 0 0 0.25em; color: #fff; }
+    .mb-card__description { font-size: 13px; line-height: 1.4; opacity: 0.75; color: #A7F3D0; }
+    .mb-card__icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 0.5em; flex-shrink: 0;
+    }
+    .mb-card--border-glow::after {
+      content: ''; position: absolute; inset: 0; padding: 6px;
+      background: radial-gradient(var(--glow-radius) circle at var(--glow-x) var(--glow-y),
+        rgba(34,197,94,calc(var(--glow-intensity) * 0.8)) 0%,
+        rgba(34,197,94,calc(var(--glow-intensity) * 0.4)) 30%,
+        transparent 60%);
+      border-radius: inherit;
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      mask-composite: exclude;
+      pointer-events: none; opacity: 1; transition: opacity 0.3s ease; z-index: 1;
+    }
+    .mb-card--border-glow:hover::after { opacity: 1; }
+    .mb-card--border-glow:hover { box-shadow: 0 4px 20px rgba(5,46,22,0.4), 0 0 30px rgba(34,197,94,0.2); }
+    .mb-card__visual {
+      position: absolute; bottom: -20px; right: -20px;
+      width: 180px; height: 180px; opacity: 0.12;
+      pointer-events: none; z-index: 0;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+    .mb-card:hover .mb-card__visual { opacity: 0.2; transform: scale(1.08); }
+    .mb-card__visual svg { width: 100%; height: 100%; color: #22C55E; }
+    .mb-particle {
+      position: absolute; width: 4px; height: 4px; border-radius: 50%;
+      background: rgba(34,197,94,1); box-shadow: 0 0 6px rgba(34,197,94,0.6);
+      pointer-events: none; z-index: 100;
+    }
+    .mb-particle::before {
+      content: ''; position: absolute; top: -2px; left: -2px; right: -2px; bottom: -2px;
+      background: rgba(34,197,94,0.2); border-radius: 50%; z-index: -1;
+    }
+    .global-spotlight {
+      mix-blend-mode: screen; will-change: transform, opacity;
+      z-index: 200 !important; pointer-events: none;
+    }
+    .mb-ripple {
+      position: absolute; border-radius: 50%;
+      pointer-events: none; z-index: 50;
+      background: radial-gradient(circle, rgba(34,197,94,0.4) 0%, transparent 70%);
+    }
+    /* Module group labels */
+    .mb-card__module {
+      font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px;
+      color: #22C55E; font-weight: 700; margin-bottom: 0.3em; opacity: 0.7;
+    }
+
+    /* ===== SpotlightCard ===== */
+    .spotlight-card {
+      position: relative;
+      border-radius: 12px;
+      background: #fff;
+      overflow: hidden;
+      --mouse-x: 50%;
+      --mouse-y: 50%;
+      --spotlight-color: rgba(34, 197, 94, 0.08);
+      transition: box-shadow 0.4s ease;
+    }
+    .spotlight-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: radial-gradient(circle at var(--mouse-x) var(--mouse-y), var(--spotlight-color), transparent 80%);
+      opacity: 0;
+      transition: opacity 0.5s ease;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .spotlight-card:hover::before,
+    .spotlight-card:focus-within::before {
+      opacity: 1;
+    }
+    .spotlight-card:hover {
+      box-shadow: 0 4px 24px rgba(5, 46, 22, 0.08);
+    }
+
+    /* ===== StarBorder ===== */
+    .star-border {
+      display: inline-block;
+      position: relative;
+      border-radius: 9999px;
+      overflow: hidden;
+    }
+    .star-border .border-gradient-bottom {
+      position: absolute;
+      width: 300%;
+      height: 50%;
+      opacity: 0.6;
+      bottom: -11px;
+      right: -250%;
+      border-radius: 50%;
+      animation: star-movement-bottom 6s linear infinite alternate;
+      z-index: 0;
+    }
+    .star-border .border-gradient-top {
+      position: absolute;
+      opacity: 0.6;
+      width: 300%;
+      height: 50%;
+      top: -10px;
+      left: -250%;
+      border-radius: 50%;
+      animation: star-movement-top 6s linear infinite alternate;
+      z-index: 0;
+    }
+    .star-border .inner-content {
+      position: relative;
+      z-index: 1;
+    }
+    @keyframes star-movement-bottom {
+      0% { transform: translate(0%, 0%); opacity: 1; }
+      100% { transform: translate(-100%, 0%); opacity: 0; }
+    }
+    @keyframes star-movement-top {
+      0% { transform: translate(0%, 0%); opacity: 1; }
+      100% { transform: translate(100%, 0%); opacity: 0; }
+    }
+
+    /* ===== DecryptedText cursor blink ===== */
+    .decrypt-cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1em;
+      background: #22C55E;
+      margin-left: 2px;
+      animation: cursor-blink 0.8s step-end infinite;
+      vertical-align: text-bottom;
+    }
+    @keyframes cursor-blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    /* ===== GlitchText (from react-bits, green-themed) ===== */
+    .glitch {
+      position: relative;
+      user-select: none;
+      cursor: pointer;
+    }
+    .glitch::after,
+    .glitch::before {
+      content: attr(data-text);
+      position: absolute;
+      top: 0;
+      left: 0;
+      color: #fff;
+      background-color: transparent;
+      overflow: hidden;
+      clip-path: inset(0 0 0 0);
+    }
+    .glitch.enable-on-hover::after,
+    .glitch.enable-on-hover::before {
+      content: '';
+      opacity: 0;
+      animation: none;
+    }
+    .glitch:not(.enable-on-hover)::after {
+      left: 4px;
+      text-shadow: var(--after-shadow, -5px 0 #10B981);
+      animation: animate-glitch var(--after-duration, 3s) infinite linear alternate-reverse;
+    }
+    .glitch:not(.enable-on-hover)::before {
+      left: -4px;
+      text-shadow: var(--before-shadow, 5px 0 #A7F3D0);
+      animation: animate-glitch var(--before-duration, 2s) infinite linear alternate-reverse;
+    }
+    .glitch.enable-on-hover:hover::after {
+      content: attr(data-text);
+      opacity: 1;
+      left: 4px;
+      text-shadow: var(--after-shadow, -5px 0 #10B981);
+      animation: animate-glitch var(--after-duration, 3s) infinite linear alternate-reverse;
+    }
+    .glitch.enable-on-hover:hover::before {
+      content: attr(data-text);
+      opacity: 1;
+      left: -4px;
+      text-shadow: var(--before-shadow, 5px 0 #A7F3D0);
+      animation: animate-glitch var(--before-duration, 2s) infinite linear alternate-reverse;
+    }
+    @keyframes animate-glitch {
+      0% { clip-path: inset(20% 0 50% 0); }
+      5% { clip-path: inset(10% 0 60% 0); }
+      10% { clip-path: inset(15% 0 55% 0); }
+      15% { clip-path: inset(25% 0 35% 0); }
+      20% { clip-path: inset(30% 0 40% 0); }
+      25% { clip-path: inset(40% 0 20% 0); }
+      30% { clip-path: inset(10% 0 60% 0); }
+      35% { clip-path: inset(15% 0 55% 0); }
+      40% { clip-path: inset(25% 0 35% 0); }
+      45% { clip-path: inset(30% 0 40% 0); }
+      50% { clip-path: inset(20% 0 50% 0); }
+      55% { clip-path: inset(10% 0 60% 0); }
+      60% { clip-path: inset(15% 0 55% 0); }
+      65% { clip-path: inset(25% 0 35% 0); }
+      70% { clip-path: inset(30% 0 40% 0); }
+      75% { clip-path: inset(40% 0 20% 0); }
+      80% { clip-path: inset(20% 0 50% 0); }
+      85% { clip-path: inset(10% 0 60% 0); }
+      90% { clip-path: inset(15% 0 55% 0); }
+      95% { clip-path: inset(25% 0 35% 0); }
+      100% { clip-path: inset(30% 0 40% 0); }
+    }
+
+    /* ===== ShinyText ===== */
+    .shiny-text {
+      display: inline-block;
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* ===== GlareHover (from react-bits) ===== */
+    .glare-hover {
+      position: relative;
+      overflow: hidden;
+      border-radius: var(--gh-br, 12px);
+      background: var(--gh-bg, #000);
+      border: 1px solid var(--gh-border, #333);
+    }
+    .glare-hover::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        var(--gh-angle, -45deg),
+        hsla(0, 0%, 0%, 0) 60%,
+        var(--gh-rgba, rgba(255,255,255,0.5)) 70%,
+        hsla(0, 0%, 0%, 0),
+        hsla(0, 0%, 0%, 0) 100%
+      );
+      transition: var(--gh-duration, 650ms) ease;
+      background-size:
+        var(--gh-size, 250%) var(--gh-size, 250%),
+        100% 100%;
+      background-repeat: no-repeat;
+      background-position:
+        -100% -100%,
+        0 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .glare-hover:hover::before {
+      background-position:
+        100% 100%,
+        0 0;
+    }
+
+    /* ===== Noise overlay ===== */
+    .noise-overlay {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 9999;
+      image-rendering: pixelated;
+    }
+
+    /* ===== ScrollVelocity ===== */
+    .scroll-velocity-row {
+      overflow: hidden;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+    }
+    .scroll-velocity-track {
+      display: inline-flex;
+      gap: 2rem;
+      will-change: transform;
+    }
+    .scroll-velocity-track span {
+      font-family: 'Outfit', 'Noto Sans SC', sans-serif;
+      font-weight: 700;
+      font-size: clamp(1.2rem, 2vw, 2rem);
+      white-space: nowrap;
+      opacity: 0.15;
+      transition: opacity 0.3s;
+    }
+
+        /* ===== ProfileCard (from react-bits, adapted for dark bg) ===== */
+    .pc-card-wrapper {
+      --pointer-x: 50%; --pointer-y: 50%; --pointer-from-center: 0;
+      --pointer-from-top: 0.5; --pointer-from-left: 0.5;
+      --card-opacity: 0; --rotate-x: 0deg; --rotate-y: 0deg;
+      --background-x: 50%; --background-y: 50%;
+      perspective: 500px; transform: translate3d(0, 0, 0.1px);
+      position: relative; touch-action: none;
+    }
+    .pc-behind {
+      position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      background: radial-gradient(circle at var(--pointer-x) var(--pointer-y), var(--behind-glow-color) 0%, transparent var(--behind-glow-size));
+      filter: blur(50px) saturate(1.1);
+      opacity: calc(0.8 * var(--card-opacity));
+      transition: opacity 200ms ease;
+    }
+    .pc-card-wrapper:hover, .pc-card-wrapper.active { --card-opacity: 1; }
+    .pc-card-shell { position: relative; z-index: 1; }
+    .pc-card-shell.entering .pc-card { transition: transform 180ms ease-out; }
+    .pc-card {
+      position: relative;
+      width: 100%; height: 0; padding-bottom: 139%;
+      border-radius: 20px; overflow: hidden;
+      background: rgba(0, 0, 0, 0.9);
+      box-shadow: rgba(0,0,0,0.8) calc((var(--pointer-from-left) * 10px) - 3px) calc((var(--pointer-from-top) * 20px) - 6px) 20px -5px;
+      transition: transform 1s ease;
+      transform: translateZ(0) rotateX(0deg) rotateY(0deg);
+      backface-visibility: hidden;
+    }
+    .pc-card:hover, .pc-card.active {
+      transition: none;
+      transform: translateZ(0) rotateX(var(--rotate-y)) rotateY(var(--rotate-x));
+    }
+    .pc-inside {
+      position: absolute; inset: 0;
+      background-image: var(--inner-gradient);
+      background-color: rgba(0, 0, 0, 0.9);
+      border-radius: 20px;
+    }
+    .pc-shine {
+      position: absolute; inset: 0; z-index: 3;
+      pointer-events: none; border-radius: 20px;
+      background:
+        repeating-linear-gradient(0deg,
+          hsl(150,100%,73%) 5%, hsl(53,100%,69%) 10%,
+          hsl(93,100%,69%) 15%, hsl(176,100%,76%) 20%,
+          hsl(228,100%,74%) 25%, hsl(283,100%,73%) 30%,
+          hsl(150,100%,73%) 35%),
+        repeating-linear-gradient(-45deg, #0e152e 0%, hsl(180,10%,60%) 3.8%, hsl(180,29%,66%) 4.5%, hsl(180,10%,60%) 5.2%, #0e152e 10%, #0e152e 12%),
+        radial-gradient(farthest-corner circle at var(--pointer-x) var(--pointer-y), hsla(0,0%,0%,0.1) 12%, hsla(0,0%,0%,0.25) 120%);
+      background-position: 0 var(--background-y), var(--background-x) var(--background-y), center;
+      background-blend-mode: color, hard-light;
+      background-size: 500% 500%, 300% 300%, 200% 200%;
+      transition: filter 0.8s ease, opacity 0.8s ease;
+      filter: brightness(0.66) contrast(1.33) saturate(0.33);
+      animation: holo-bg 18s linear infinite;
+      opacity: 0.25;
+    }
+    .pc-card:hover .pc-shine, .pc-card.active .pc-shine {
+      opacity: 0.5; filter: brightness(0.85) contrast(1.5) saturate(0.5);
+    }
+    .pc-glare {
+      position: absolute; inset: 0; z-index: 4;
+      border-radius: 20px; pointer-events: none;
+      transform: translate3d(0, 0, 1.1px); overflow: hidden;
+      background-image: radial-gradient(farthest-corner circle at var(--pointer-x) var(--pointer-y),
+        hsla(150, 25%, 80%, 0.3) 12%, hsla(140, 40%, 30%, 0.1) 90%);
+      opacity: 0.5;
+    }
+    .pc-content {
+      position: absolute; inset: 0;
+      border-radius: 20px; pointer-events: none;
+    }
+    .pc-avatar-content {
+      z-index: 2;
+      overflow: visible; backface-visibility: hidden;
+    }
+    .pc-content:not(.pc-avatar-content) {
+      z-index: 5; text-align: center;
+      transform: translate3d(calc(var(--pointer-from-left) * -6px + 3px), calc(var(--pointer-from-top) * -6px + 3px), 0.1px);
+    }
+    .pc-details {
+      width: 100%; position: absolute; top: 2em; display: flex; flex-direction: column;
+      pointer-events: none;
+    }
+    .pc-details h3 {
+      font-weight: 600; margin: 0; font-size: 1.2em;
+      background-image: linear-gradient(to bottom, #fff, #6f6fbe); background-size: 1em 1.5em;
+      -webkit-text-fill-color: transparent; background-clip: text; -webkit-background-clip: text;
+    }
+    .pc-details p {
+      font-weight: 600; position: relative; top: -8px; white-space: nowrap; font-size: 12px;
+      margin: 0 auto; width: min-content;
+      background-image: linear-gradient(to bottom, #fff, #4a4ac0); background-size: 1em 1.5em;
+      -webkit-text-fill-color: transparent; background-clip: text; -webkit-background-clip: text;
+    }
+    @keyframes holo-bg {
+      0% { background-position: 0 var(--background-y), 0 0, center; }
+      100% { background-position: 0 var(--background-y), 90% 90%, center; }
+    }
+    @media (max-width: 768px) {
+      .pc-details { top: 1.5em; }
+      .pc-details h3 { font-size: 1em; }
+      .pc-details p { font-size: 10px; }
+    }
+
+    /* ===== Stepper / Timeline ===== */
+    .timeline {
+      position: relative;
+      padding: 2rem 0;
+    }
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #e5e7eb;
+    }
+    @media (max-width: 768px) {
+      .timeline::before {
+        left: 20px;
+      }
+    }
+    .timeline-item {
+      position: relative;
+      width: 50%;
+      padding: 0 2.5rem 2.5rem;
+    }
+    .timeline-item:nth-child(odd) {
+      left: 0;
+      text-align: right;
+      padding-right: 3rem;
+    }
+    .timeline-item:nth-child(even) {
+      left: 50%;
+      text-align: left;
+      padding-left: 3rem;
+    }
+    @media (max-width: 768px) {
+      .timeline-item,
+      .timeline-item:nth-child(odd),
+      .timeline-item:nth-child(even) {
+        width: 100%;
+        left: 0;
+        text-align: left;
+        padding-left: 3rem;
+        padding-right: 1rem;
+      }
+    }
+    .timeline-node {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #15803D;
+      border: 3px solid #fff;
+      box-shadow: 0 0 0 2px #15803D;
+      top: 4px;
+      z-index: 2;
+    }
+    .timeline-item:nth-child(odd) .timeline-node {
+      right: -8px;
+    }
+    .timeline-item:nth-child(even) .timeline-node {
+      left: -8px;
+    }
+    @media (max-width: 768px) {
+      .timeline-item:nth-child(odd) .timeline-node,
+      .timeline-item:nth-child(even) .timeline-node {
+        left: 12px;
+        right: auto;
+      }
+    }
+
+    /* ===== Step connector (Process) ===== */
+    .step-connector {
+      position: relative;
+    }
+    .step-connector::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      right: -2rem;
+      width: 2rem;
+      height: 2px;
+      background: linear-gradient(90deg, #22C55E, #10B981);
+    }
+    @media (max-width: 768px) {
+      .step-connector::after { display: none; }
+    }
+
+    /* ===== Process line ===== */
+    .process-line {
+      position: absolute;
+      top: 32px;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: #e5e7eb;
+      z-index: 0;
+    }
+    .process-line-fill {
+      height: 100%;
+      background: #15803D;
+      width: 0%;
+      transition: width 0.6s ease;
+    }
+
+    /* ===== Stats divider ===== */
+    .stat-divider {
+      width: 1px;
+      height: 48px;
+      background: rgba(255,255,255,0.15);
+      align-self: center;
+    }
+
+    /* ===== FAQ Accordion ===== */
+    .faq-item { border-bottom: 1px solid rgba(5,46,22,0.08); }
+    .faq-item:last-child { border-bottom: none; }
+    .faq-answer {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.4s ease, padding 0.4s ease;
+    }
+    .faq-item.open .faq-answer {
+      max-height: 200px;
+    }
+    .faq-toggle {
+      transition: transform 0.3s ease;
+    }
+    .faq-item.open .faq-toggle {
+      transform: rotate(45deg);
+    }
+
+    /* ===== Hero image overlay ===== */
+    .hero-image-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(5,46,22,0.85) 0%, rgba(5,46,22,0.4) 60%, transparent 100%);
+      z-index: 1;
+    }
+
+    /* ===== About image ===== */
+    .about-image {
+      position: relative;
+      overflow: hidden;
+      border-radius: 12px;
+    }
+    .about-image img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .about-image::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(5,46,22,0.7) 0%, transparent 50%);
+    }
+
+    /* ===== ClickSpark canvas ===== */
+    .click-spark-wrap {
+      position: relative;
+      display: inline-block;
+    }
+    .click-spark-wrap canvas {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* ===== Role pill tags ===== */
+    .role-pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+    .role-pill--leader { background: rgba(234,179,8,0.15); color: #EAB308; }
+    .role-pill--teacher { background: rgba(59,130,246,0.15); color: #3B82F6; }
+    .role-pill--cadre { background: rgba(168,85,247,0.15); color: #A855F7; }
+    .role-pill--president { background: rgba(34,197,94,0.15); color: #22C55E; }
+    .role-pill--dept { background: rgba(14,165,233,0.15); color: #0EA5E9; }
+    .role-pill--club { background: rgba(249,115,22,0.15); color: #F97316; }
+    .role-pill--individual { background: rgba(236,72,153,0.15); color: #EC4899; }
+
+    /* ===== Aurora background ===== */
+    .aurora-bg {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .aurora-bg canvas {
+      width: 100% !important;
+      height: 100% !important;
+      display: block;
+    }
+
+    /* ===== Assign hierarchy tree ===== */
+    .hierarchy-tree svg text {
+      font-family: 'Noto Sans SC', sans-serif;
+    }
+
+    /* ===== LogoLoop ===== */
+    .logo-loop-track {
+      display: inline-flex;
+      gap: 3rem;
+      align-items: center;
+      will-change: transform;
+    }
+    .logo-loop-item {
+      font-family: 'Outfit', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      opacity: 0.25;
+      letter-spacing: 0.5px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ===== 公告条 ===== -->
+  <div id="announce" class="fixed top-0 left-0 w-full z-[60] bg-primary text-white text-center text-xs py-1.5 font-medium tracking-wide" >
+    2026-2027学年第一学期任务管理与报销通道已开启 &nbsp;·&nbsp; 任务指派·竞标·报销一站式完成
+  </div>
+
+  <!-- ===== StaggeredMenu 导航 ===== -->
+  <div class="sm-wrapper" id="sm-wrapper">
+    <div class="sm-prelayers" id="sm-prelayers" aria-hidden="true">
+      <div class="sm-prelayer" style="background:#052E16"></div>
+      <div class="sm-prelayer" style="background:#0a3d1e"></div>
+      <div class="sm-prelayer" style="background:#0f4d28"></div>
+    </div>
+    <header class="sm-header">
+      <div class="sm-logo">
+        <img src="WPS图片-抠图.png" alt="巴川量子学校" id="sm-logo-img" />
+      </div>
+      <button class="sm-toggle" id="sm-toggle" aria-label="打开菜单" type="button">
+        <span class="sm-toggle-textWrap" aria-hidden="true">
+          <span class="sm-toggle-textInner" id="sm-text-inner">
+            <span class="sm-toggle-line">菜单</span>
+          </span>
+        </span>
+        <span class="sm-icon" id="sm-icon" aria-hidden="true">
+          <span class="sm-icon-line"></span>
+          <span class="sm-icon-line sm-icon-line-v"></span>
+        </span>
+      </button>
+    </header>
+    <aside class="sm-panel" id="sm-panel" aria-hidden="true">
+      <div class="sm-panel-inner">
+        <ul class="sm-panel-list" role="list" data-numbering>
+          <li class="sm-panel-itemWrap"><a class="sm-panel-item" href="#features"><span class="sm-panel-itemLabel">功能概览</span></a></li>
+          <li class="sm-panel-itemWrap"><a class="sm-panel-item" href="#assign"><span class="sm-panel-itemLabel">任务指派</span></a></li>
+          <li class="sm-panel-itemWrap"><a class="sm-panel-item" href="#bid"><span class="sm-panel-itemLabel">任务竞标</span></a></li>
+          <li class="sm-panel-itemWrap"><a class="sm-panel-item" href="#process"><span class="sm-panel-itemLabel">报销管理</span></a></li>
+          <li class="sm-panel-itemWrap"><a class="sm-panel-item" href="#stats"><span class="sm-panel-itemLabel">数据概览</span></a></li>
+          <li class="sm-panel-itemWrap"><a class="sm-panel-item" href="#milestones"><span class="sm-panel-itemLabel">发展历程</span></a></li>
+          <li class="sm-panel-itemWrap"><a class="sm-panel-item" href="#start"><span class="sm-panel-itemLabel">开始使用</span></a></li>
+        </ul>
+        <div class="sm-socials">
+          <h3 class="sm-socials-title">联系</h3>
+          <ul class="sm-socials-list">
+            <li><a href="#" class="sm-socials-link">学生会技术部</a></li>
+            <li><a href="#" class="sm-socials-link">su@bachuan.edu.cn</a></li>
+          </ul>
+        </div>
+        <div class="sm-panel-logo">
+          <img src="WPS图片-抠图.png" alt="巴川量子学校" />
+          <p>巴川量子国际部</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ========== Hero 首屏 ========== -->
+  <section id="hero" class="relative min-h-screen flex items-center overflow-hidden">
+    <div id="lightfall-bg" class="absolute inset-0 z-0"></div>
+    <div class="absolute inset-0 z-[1]">
+      <img src="https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1920&q=80" alt="" class="w-full h-full object-cover opacity-20" loading="eager" />
+      <div class="hero-image-overlay"></div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-6 w-full pt-28 pb-20 relative z-10">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+        <!-- 左侧文字 -->
+        <div>
+          <p id="hero-tag" class="text-primary-light/70 text-sm font-medium tracking-wide mb-4" >
+            巴川量子国际部 · 综合管理平台
+          </p>
+          <h1 id="hero-title" class="font-display text-4xl md:text-6xl lg:text-7xl font-700 text-white leading-[1.08] mb-6" >
+            任务管理<br/>
+            <span class="shiny-text" id="hero-shiny" style="background-image:linear-gradient(120deg, #fff 0%, #fff 35%, #A7F3D0 50%, #fff 65%, #fff 100%)">全面上线</span>
+          </h1>
+          <p id="hero-desc" class="text-white/50 text-base md:text-lg max-w-lg mb-10 leading-relaxed" >
+            <span id="decrypt-text" data-decrypt="从任务指派到竞标承接，从执行跟踪到经费报销——一站式搞定">从任务指派到竞标承接，从执行跟踪到经费报销——一站式搞定</span><span class="decrypt-cursor" id="decrypt-cursor"></span>
+          </p>
+          <div id="hero-buttons" class="flex items-center gap-4 flex-wrap" >
+            <div class="star-border">
+              <div class="border-gradient-bottom" style="background: radial-gradient(circle, #22C55E, transparent 10%)"></div>
+              <div class="border-gradient-top" style="background: radial-gradient(circle, #22C55E, transparent 10%)"></div>
+              <a href="#start" class="inner-content group inline-flex items-center gap-2 bg-white text-primary font-semibold px-7 py-3 rounded-full text-sm cursor-pointer transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]">
+                开始使用
+                <svg class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M12 5l7 7-7 7"/></svg>
+              </a>
+            </div>
+            <a href="#features" class="inline-flex items-center gap-2 text-white/60 hover:text-white/90 font-medium px-5 py-3 rounded-full text-sm cursor-pointer transition-colors duration-300 border border-white/15 hover:border-white/30">
+              了解更多
+            </a>
+          </div>
+        </div>
+        <!-- 右侧模拟卡片 -->
+        <div class="hidden lg:block relative">
+          <div id="hero-visual" class="relative" >
+            <div class="glare-hover" style="--gh-bg:rgba(255,255,255,0.05);--gh-br:16px;--gh-border:rgba(255,255,255,0.1);--gh-rgba:rgba(34,197,94,0.3);--gh-angle:-45deg;--gh-duration:650ms;--gh-size:250%">
+              <div class="bg-white/5 border border-white/10 rounded-2xl p-6 max-w-sm ml-auto">
+                <div class="flex items-center gap-3 mb-4">
+                  <div class="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center">
+                    <svg class="w-5 h-5 text-primary-light" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                  </div>
+                  <div>
+                    <p class="text-white/90 text-sm font-medium">任务指派单</p>
+                    <p class="text-white/40 text-xs">2026-2027学年</p>
+                  </div>
+                </div>
+                <div class="space-y-3">
+                  <div class="flex justify-between text-xs"><span class="text-white/40">任务名称</span><span class="text-white/70">校园文化节筹备</span></div>
+                  <div class="flex justify-between text-xs"><span class="text-white/40">指派对象</span><span class="text-primary-light font-medium">学生会·宣传部</span></div>
+                  <div class="flex justify-between text-xs"><span class="text-white/40">截止日期</span><span class="text-yellow-300/80">2026-09-15</span></div>
+                  <div class="flex justify-between text-xs"><span class="text-white/40">当前状态</span><span class="text-primary-light">执行中</span></div>
+                  <div class="h-1.5 bg-white/10 rounded-full overflow-hidden"><div class="h-full bg-primary-light rounded-full" style="width:45%"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 功能概览 ========== -->
+  <section id="features" class="py-24 bg-dark relative overflow-hidden">
+    <div class="absolute top-0 right-0 w-96 h-96 bg-primary/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 opacity-30"></div>
+    <div class="absolute bottom-0 left-0 w-72 h-72 bg-secondary/10 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2 opacity-20"></div>
+    <div class="max-w-7xl mx-auto px-6 relative z-10">
+      <div class="text-center mb-16">
+        <h2 id="feat-title" class="font-display text-3xl md:text-5xl font-700 text-white mb-4" >
+          为<span class="gradient-text">国际部</span>量身打造的综合管理平台
+        </h2>
+        <p id="feat-desc" class="text-white/40 text-base max-w-lg mx-auto" >
+          任务指派 · 竞标承接 · 经费报销，三大模块一体化
+        </p>
+      </div>
+
+      <div class="bento-section" id="magic-bento">
+        <div class="card-grid card-responsive-3col" id="bento-grid">
+
+          <!-- 模块A: 任务指派 -->
+          <div class="mb-card mb-card--border-glow" data-feat style="--glow-color:34,197,94; transform:scale(0.95)">
+            <div class="mb-card__module">任务指派</div>
+            <div class="mb-card__header">
+              <div class="mb-card__icon bg-gradient-to-br from-yellow-500/30 to-orange-500/30">
+                <svg class="w-5 h-5 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+              </div>
+              <span class="mb-card__label">层级下达</span>
+            </div>
+            <div class="mb-card__content">
+              <h3 class="mb-card__title">层级指派</h3>
+              <p class="mb-card__description">学校→老师→学生会/社团→成员，多层级任务精准下达，确保责任到人</p>
+            </div>
+          </div>
+
+          <div class="mb-card mb-card--border-glow" data-feat style="--glow-color:34,197,94; transform:scale(0.95)">
+            <div class="mb-card__module">任务指派</div>
+            <div class="mb-card__header">
+              <div class="mb-card__icon bg-gradient-to-br from-yellow-500/30 to-orange-500/30">
+                <svg class="w-5 h-5 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+              </div>
+              <span class="mb-card__label">执行看板</span>
+            </div>
+            <div class="mb-card__content">
+              <h3 class="mb-card__title">执行跟踪</h3>
+              <p class="mb-card__description">待办、进行中、已完成三栏看板，进度实时追踪，截止提醒不遗漏</p>
+            </div>
+          </div>
+
+          <div class="mb-card mb-card--border-glow" data-feat style="--glow-color:34,197,94; transform:scale(0.95)">
+            <div class="mb-card__module">任务指派</div>
+            <div class="mb-card__header">
+              <div class="mb-card__icon bg-gradient-to-br from-yellow-500/30 to-orange-500/30">
+                <svg class="w-5 h-5 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </div>
+              <span class="mb-card__label">验收评价</span>
+            </div>
+            <div class="mb-card__content">
+              <h3 class="mb-card__title">验收闭环</h3>
+              <p class="mb-card__description">成果提交、审核验收、评价反馈，任务全生命周期管理</p>
+            </div>
+          </div>
+
+          <!-- 模块B: 任务竞标 -->
+          <div class="mb-card mb-card--border-glow" data-feat style="--glow-color:34,197,94; transform:scale(0.95)">
+            <div class="mb-card__module">任务竞标</div>
+            <div class="mb-card__header">
+              <div class="mb-card__icon bg-gradient-to-br from-blue-500/30 to-cyan-500/30">
+                <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
+              </div>
+              <span class="mb-card__label">竞标发布</span>
+            </div>
+            <div class="mb-card__content">
+              <h3 class="mb-card__title">竞标发布</h3>
+              <p class="mb-card__description">设定任务要求、预算上限与评选标准，公平发布竞标机会</p>
+            </div>
+          </div>
+
+          <div class="mb-card mb-card--border-glow" data-feat style="--glow-color:34,197,94; transform:scale(0.95)">
+            <div class="mb-card__module">任务竞标</div>
+            <div class="mb-card__header">
+              <div class="mb-card__icon bg-gradient-to-br from-blue-500/30 to-cyan-500/30">
+                <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+              </div>
+              <span class="mb-card__label">方案提交</span>
+            </div>
+            <div class="mb-card__content">
+              <h3 class="mb-card__title">竞标参与</h3>
+              <p class="mb-card__description">学生会部门、社团、个人同学均可提交方案，公平竞标择优承接</p>
+            </div>
+          </div>
+
+          <div class="mb-card mb-card--border-glow" data-feat style="--glow-color:34,197,94; transform:scale(0.95)">
+            <div class="mb-card__module">任务竞标</div>
+            <div class="mb-card__header">
+              <div class="mb-card__icon bg-gradient-to-br from-blue-500/30 to-cyan-500/30">
+                <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              </div>
+              <span class="mb-card__label">评审公示</span>
+            </div>
+            <div class="mb-card__content">
+              <h3 class="mb-card__title">评审中标</h3>
+              <p class="mb-card__description">多维度评审打分，中标结果公示透明，竞标数据全程统计</p>
+            </div>
+          </div>
+
+          <!-- 模块C: 经费报销 -->
+          <div class="mb-card mb-card--border-glow" data-feat style="--glow-color:34,197,94; transform:scale(0.95)">
+            <div class="mb-card__module">经费报销</div>
+            <div class="mb-card__header">
+              <div class="mb-card__icon bg-gradient-to-br from-primary/30 to-secondary/30">
+                <svg class="w-5 h-5 text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              </div>
+              <span class="mb-card__label">在线填报</span>
+            </div>
+            <div class="mb-card__content">
+              <h3 class="mb-card__title">在线提交申请</h3>
+              <p class="mb-card__description">随时随地填写报销单，上传票据凭证后一键提交</p>
+            </div>
+          </div>
+
+          <div class="mb-card mb-card--border-glow" data-feat style="--glow-color:34,197,94; transform:scale(0.95)">
+            <div class="mb-card__module">经费报销</div>
+            <div class="mb-card__header">
+              <div class="mb-card__icon bg-gradient-to-br from-primary/30 to-secondary/30">
+                <svg class="w-5 h-5 text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+              </div>
+              <span class="mb-card__label">审批链路</span>
+            </div>
+            <div class="mb-card__content">
+              <h3 class="mb-card__title">多级审批流程</h3>
+              <p class="mb-card__description">社长初审、老师复审、财务终审，层层把关确保合规</p>
+            </div>
+          </div>
+
+          <div class="mb-card mb-card--border-glow" data-feat style="--glow-color:34,197,94; transform:scale(0.95)">
+            <div class="mb-card__module">经费报销</div>
+            <div class="mb-card__header">
+              <div class="mb-card__icon bg-gradient-to-br from-primary/30 to-secondary/30">
+                <svg class="w-5 h-5 text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </div>
+              <span class="mb-card__label">实时监控</span>
+            </div>
+            <div class="mb-card__content">
+              <h3 class="mb-card__title">预算实时追踪</h3>
+              <p class="mb-card__description">社团经费余额一目了然，超支预警自动提醒，财务透明安心</p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 滚动文字条 ========== -->
+  <section id="marquee" class="py-6 bg-surface overflow-hidden">
+    <div class="scroll-velocity-row" id="marquee-row-1">
+      <div class="scroll-velocity-track" id="marquee-track-1">
+        <span class="text-dark">任务指派</span><span class="text-primary/30">·</span>
+        <span class="text-dark">竞标承接</span><span class="text-primary/30">·</span>
+        <span class="text-dark">经费报销</span><span class="text-primary/30">·</span>
+        <span class="text-dark">进度跟踪</span><span class="text-primary/30">·</span>
+        <span class="text-dark">成果验收</span><span class="text-primary/30">·</span>
+        <span class="text-dark">预算管理</span><span class="text-primary/30">·</span>
+        <span class="text-dark">任务指派</span><span class="text-primary/30">·</span>
+        <span class="text-dark">竞标承接</span><span class="text-primary/30">·</span>
+        <span class="text-dark">经费报销</span><span class="text-primary/30">·</span>
+        <span class="text-dark">进度跟踪</span><span class="text-primary/30">·</span>
+        <span class="text-dark">成果验收</span><span class="text-primary/30">·</span>
+        <span class="text-dark">预算管理</span><span class="text-primary/30">·</span>
+      </div>
+    </div>
+    <div class="scroll-velocity-row mt-1" id="marquee-row-2">
+      <div class="scroll-velocity-track" id="marquee-track-2">
+        <span class="text-dark">层级下达</span><span class="text-primary/30">·</span>
+        <span class="text-dark">方案竞标</span><span class="text-primary/30">·</span>
+        <span class="text-dark">票据上传</span><span class="text-primary/30">·</span>
+        <span class="text-dark">审批链路</span><span class="text-primary/30">·</span>
+        <span class="text-dark">数据可视化</span><span class="text-primary/30">·</span>
+        <span class="text-dark">权限管控</span><span class="text-primary/30">·</span>
+        <span class="text-dark">层级下达</span><span class="text-primary/30">·</span>
+        <span class="text-dark">方案竞标</span><span class="text-primary/30">·</span>
+        <span class="text-dark">票据上传</span><span class="text-primary/30">·</span>
+        <span class="text-dark">审批链路</span><span class="text-primary/30">·</span>
+        <span class="text-dark">数据可视化</span><span class="text-primary/30">·</span>
+        <span class="text-dark">权限管控</span><span class="text-primary/30">·</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 任务指派 ========== -->
+  <section id="assign" class="py-24 bg-white relative overflow-hidden">
+    <div class="max-w-6xl mx-auto px-6 relative z-10">
+      <div class="mb-14">
+        <h2 id="assign-title" class="font-display text-3xl md:text-5xl font-700 text-dark mb-4" >
+          任务指派
+        </h2>
+        <p id="assign-desc" class="text-dark/50 text-base md:text-lg max-w-xl" >
+          多层级下达，全链路跟踪，让每一项任务责任到人、执行到位
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
+        <!-- 左侧：层级指派关系图 -->
+        <div class="hierarchy-card" id="hierarchy-visual" >
+          <div class="spotlight-card p-6" style="--spotlight-color: rgba(34,197,94,0.06)">
+            <h3 class="font-display font-600 text-dark text-sm mb-5">层级指派关系</h3>
+            <svg id="hierarchy-svg" viewBox="0 0 400 300" class="w-full" style="max-width:400px">
+              <!-- 学校领导 -->
+              <rect x="145" y="10" width="110" height="36" rx="8" fill="#FEF3C7" stroke="#EAB308" stroke-width="1"/>
+              <text x="200" y="33" text-anchor="middle" fill="#92400E" font-size="12" font-weight="600">学校领导</text>
+              <!-- 连线：领导→学生会部门 -->
+              <line x1="175" y1="46" x2="100" y2="90" stroke="#d1d5db" stroke-width="1.5" class="hierarchy-line"/>
+              <!-- 连线：领导→社团 -->
+              <line x1="225" y1="46" x2="300" y2="90" stroke="#d1d5db" stroke-width="1.5" class="hierarchy-line"/>
+              <!-- 学生会部门 -->
+              <rect x="35" y="90" width="130" height="36" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1"/>
+              <text x="100" y="113" text-anchor="middle" fill="#1E40AF" font-size="11" font-weight="600">学生会部门</text>
+              <!-- 社团 -->
+              <rect x="235" y="90" width="130" height="36" rx="8" fill="#FFF7ED" stroke="#F97316" stroke-width="1"/>
+              <text x="300" y="113" text-anchor="middle" fill="#9A3412" font-size="11" font-weight="600">社团</text>
+              <!-- 连线：学生会→指定成员 -->
+              <line x1="100" y1="126" x2="100" y2="180" stroke="#d1d5db" stroke-width="1.5" class="hierarchy-line"/>
+              <!-- 连线：社团→指定成员 -->
+              <line x1="300" y1="126" x2="300" y2="180" stroke="#d1d5db" stroke-width="1.5" class="hierarchy-line"/>
+              <!-- 学生会指定成员 -->
+              <rect x="35" y="180" width="130" height="36" rx="8" fill="#F0FDF4" stroke="#22C55E" stroke-width="1"/>
+              <text x="100" y="203" text-anchor="middle" fill="#166534" font-size="11" font-weight="600">指定成员</text>
+              <!-- 社团指定成员 -->
+              <rect x="235" y="180" width="130" height="36" rx="8" fill="#F0FDF4" stroke="#22C55E" stroke-width="1"/>
+              <text x="300" y="203" text-anchor="middle" fill="#166534" font-size="11" font-weight="600">指定成员</text>
+              <!-- 发布人标签 -->
+              <text x="200" y="270" text-anchor="middle" fill="#9CA3AF" font-size="10">发布人角色</text>
+              <rect x="80" y="248" width="50" height="18" rx="9" fill="#FEF3C7"/>
+              <text x="105" y="261" text-anchor="middle" fill="#92400E" font-size="9" font-weight="600">领导</text>
+              <rect x="138" y="248" width="50" height="18" rx="9" fill="#DBEAFE"/>
+              <text x="163" y="261" text-anchor="middle" fill="#1E40AF" font-size="9" font-weight="600">老师</text>
+              <rect x="196" y="248" width="66" height="18" rx="9" fill="#F3E8FF"/>
+              <text x="229" y="261" text-anchor="middle" fill="#6B21A8" font-size="9" font-weight="600">学生会干部</text>
+              <rect x="270" y="248" width="66" height="18" rx="9" fill="#FFF7ED"/>
+              <text x="303" y="261" text-anchor="middle" fill="#9A3412" font-size="9" font-weight="600">社团社长</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- 右侧：功能卡片 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" data-assign-card >
+          <div class="spotlight-card p-5" style="--spotlight-color: rgba(34,197,94,0.06)">
+            <div class="w-9 h-9 rounded-lg bg-yellow-100 flex items-center justify-center mb-3">
+              <svg class="w-4.5 h-4.5 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            </div>
+            <h4 class="font-display font-600 text-dark text-sm mb-1">层级下达</h4>
+            <p class="text-dark/50 text-xs leading-relaxed">领导/老师/干部/社长按权限指派任务到对应层级</p>
+          </div>
+          <div class="spotlight-card p-5" style="--spotlight-color: rgba(34,197,94,0.06)">
+            <div class="w-9 h-9 rounded-lg bg-yellow-100 flex items-center justify-center mb-3">
+              <svg class="w-4.5 h-4.5 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
+            </div>
+            <h4 class="font-display font-600 text-dark text-sm mb-1">执行看板</h4>
+            <p class="text-dark/50 text-xs leading-relaxed">待办/进行中/已完成三栏看板，清晰掌控全局</p>
+          </div>
+          <div class="spotlight-card p-5" style="--spotlight-color: rgba(34,197,94,0.06)">
+            <div class="w-9 h-9 rounded-lg bg-yellow-100 flex items-center justify-center mb-3">
+              <svg class="w-4.5 h-4.5 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <h4 class="font-display font-600 text-dark text-sm mb-1">进度追踪</h4>
+            <p class="text-dark/50 text-xs leading-relaxed">截止提醒、超时预警、完成率统计不遗漏</p>
+          </div>
+          <div class="spotlight-card p-5" style="--spotlight-color: rgba(34,197,94,0.06)">
+            <div class="w-9 h-9 rounded-lg bg-yellow-100 flex items-center justify-center mb-3">
+              <svg class="w-4.5 h-4.5 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <h4 class="font-display font-600 text-dark text-sm mb-1">验收闭环</h4>
+            <p class="text-dark/50 text-xs leading-relaxed">成果提交→审核→评价，任务全生命周期管理</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 任务竞标 ========== -->
+  <section id="bid" class="py-24 bg-dark relative overflow-hidden">
+    <div class="absolute top-0 left-0 w-80 h-80 bg-blue-500/10 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2 opacity-30"></div>
+    <div class="max-w-6xl mx-auto px-6 relative z-10">
+      <div class="mb-14">
+        <h2 id="bid-title" class="font-display text-3xl md:text-5xl font-700 text-white mb-4" >
+          任务竞标
+        </h2>
+        <p id="bid-desc" class="text-white/40 text-base md:text-lg max-w-xl" >
+          公平竞标，择优承接，让最合适的团队负责最合适的任务
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
+        <!-- 左侧：功能卡片 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" data-bid-card >
+          <div class="glass-dark rounded-xl p-5 border border-white/10">
+            <div class="w-9 h-9 rounded-lg bg-blue-500/20 flex items-center justify-center mb-3">
+              <svg class="w-4.5 h-4.5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
+            </div>
+            <h4 class="font-display font-600 text-white text-sm mb-1">竞标发布</h4>
+            <p class="text-white/40 text-xs leading-relaxed">设定任务要求、预算上限与评选标准</p>
+          </div>
+          <div class="glass-dark rounded-xl p-5 border border-white/10">
+            <div class="w-9 h-9 rounded-lg bg-blue-500/20 flex items-center justify-center mb-3">
+              <svg class="w-4.5 h-4.5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+            </div>
+            <h4 class="font-display font-600 text-white text-sm mb-1">方案提交</h4>
+            <p class="text-white/40 text-xs leading-relaxed">学生会/社团/个人提交竞标方案</p>
+          </div>
+          <div class="glass-dark rounded-xl p-5 border border-white/10">
+            <div class="w-9 h-9 rounded-lg bg-blue-500/20 flex items-center justify-center mb-3">
+              <svg class="w-4.5 h-4.5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            </div>
+            <h4 class="font-display font-600 text-white text-sm mb-1">评审中标</h4>
+            <p class="text-white/40 text-xs leading-relaxed">多维度评审打分，中标结果公示透明</p>
+          </div>
+          <div class="glass-dark rounded-xl p-5 border border-white/10">
+            <div class="w-9 h-9 rounded-lg bg-blue-500/20 flex items-center justify-center mb-3">
+              <svg class="w-4.5 h-4.5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <h4 class="font-display font-600 text-white text-sm mb-1">经费关联</h4>
+            <p class="text-white/40 text-xs leading-relaxed">竞标预算→执行→完成后报销，全链路打通</p>
+          </div>
+        </div>
+
+        <!-- 右侧：模拟竞标卡片 + 角色标签 -->
+        <div  id="bid-visual">
+          <div class="glare-hover mb-6" style="--gh-bg:rgba(255,255,255,0.03);--gh-br:16px;--gh-border:rgba(255,255,255,0.08);--gh-rgba:rgba(59,130,246,0.25);--gh-angle:-45deg;--gh-duration:650ms;--gh-size:250%">
+            <div class="bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl p-6">
+              <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-lg bg-blue-500/20 flex items-center justify-center">
+                  <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
+                </div>
+                <div>
+                  <p class="text-white/90 text-sm font-medium">竞标任务</p>
+                  <p class="text-white/40 text-xs">2026-2027学年</p>
+                </div>
+              </div>
+              <div class="space-y-3">
+                <div class="flex justify-between text-xs"><span class="text-white/40">任务名称</span><span class="text-white/70">校园开放日策划</span></div>
+                <div class="flex justify-between text-xs"><span class="text-white/40">项目预算</span><span class="text-blue-400 font-medium">¥ 5,000</span></div>
+                <div class="flex justify-between text-xs"><span class="text-white/40">竞标方</span><span class="text-white/70">3个团队</span></div>
+                <div class="flex justify-between text-xs"><span class="text-white/40">当前状态</span><span class="text-yellow-300/80">评审中</span></div>
+                <div class="h-1.5 bg-white/10 rounded-full overflow-hidden"><div class="h-full bg-blue-400 rounded-full" style="width:70%"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 角色标签 -->
+          <div class="space-y-3">
+            <div>
+              <p class="text-white/30 text-[10px] uppercase tracking-widest mb-2">发布人</p>
+              <div class="flex flex-wrap gap-2">
+                <span class="role-pill role-pill--leader">领导</span>
+                <span class="role-pill role-pill--teacher">老师</span>
+                <span class="role-pill role-pill--cadre">学生会干部</span>
+              </div>
+            </div>
+            <div>
+              <p class="text-white/30 text-[10px] uppercase tracking-widest mb-2">可竞标者</p>
+              <div class="flex flex-wrap gap-2">
+                <span class="role-pill role-pill--dept">学生会部门</span>
+                <span class="role-pill role-pill--club">社团</span>
+                <span class="role-pill role-pill--individual">个体同学</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 经费报销 ========== -->
+  <section id="process" class="py-24 bg-white relative overflow-hidden">
+    <div class="max-w-6xl mx-auto px-6 relative z-10">
+      <div class="mb-16">
+        <h2 id="proc-title" class="font-display text-3xl md:text-5xl font-700 text-dark mb-4" >
+          经费报销
+        </h2>
+        <p id="proc-desc" class="text-dark/50 text-base md:text-lg max-w-xl" >
+          从申请到到款，简洁高效——任务完成后经费报销一键发起
+        </p>
+      </div>
+
+      <div class="relative">
+        <svg id="process-line-svg" class="hidden md:block absolute top-[31px] left-0 w-full h-0.5" style="z-index:0"><line x1="0" y1="0" x2="100%" y2="0" stroke="#e5e7eb" stroke-width="2"/><line id="process-svg-fill" x1="0" y1="0" x2="0%" y2="0" stroke="#15803D" stroke-width="2"/></svg>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <div class="spotlight-card p-6" data-step >
+            <div class="flex items-center gap-3 mb-4">
+              <span class="font-display text-3xl font-700 text-primary/20">01</span>
+              <div class="hidden md:block flex-1 h-px bg-dark/8"></div>
+            </div>
+            <h3 class="font-display text-lg font-700 text-dark mb-2">填写申请</h3>
+            <p class="text-dark/50 text-sm leading-relaxed">选择报销类型，填写金额与用途说明</p>
+            <div class="md:hidden flex justify-center mt-4 text-primary/30">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7"/></svg>
+            </div>
+          </div>
+          <div class="spotlight-card p-6" data-step >
+            <div class="flex items-center gap-3 mb-4">
+              <span class="font-display text-3xl font-700 text-primary/20">02</span>
+              <div class="hidden md:block flex-1 h-px bg-dark/8"></div>
+            </div>
+            <h3 class="font-display text-lg font-700 text-dark mb-2">上传凭证</h3>
+            <p class="text-dark/50 text-sm leading-relaxed">拍照上传发票，系统自动识别关键信息</p>
+            <div class="md:hidden flex justify-center mt-4 text-primary/30">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7"/></svg>
+            </div>
+          </div>
+          <div class="spotlight-card p-6" data-step >
+            <div class="flex items-center gap-3 mb-4">
+              <span class="font-display text-3xl font-700 text-primary/20">03</span>
+              <div class="hidden md:block flex-1 h-px bg-dark/8"></div>
+            </div>
+            <h3 class="font-display text-lg font-700 text-dark mb-2">逐级审批</h3>
+            <p class="text-dark/50 text-sm leading-relaxed">社长、老师、财务依次审核把关</p>
+            <div class="md:hidden flex justify-center mt-4 text-primary/30">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7"/></svg>
+            </div>
+          </div>
+          <div class="spotlight-card p-6" data-step >
+            <div class="flex items-center gap-3 mb-4">
+              <span class="font-display text-3xl font-700 text-primary/20">04</span>
+            </div>
+            <h3 class="font-display text-lg font-700 text-dark mb-2">到款确认</h3>
+            <p class="text-dark/50 text-sm leading-relaxed">审批通过，确认经费到款</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-14 max-w-4xl mx-auto"  id="process-tips">
+        <div class="flex items-start gap-3 px-5 py-4 bg-primary/5 rounded-lg">
+          <svg class="w-5 h-5 text-primary shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <div class="flex flex-wrap gap-x-6 gap-y-1 text-sm text-dark/60">
+            <span>竞标任务完成后方可发起报销</span>
+            <span>单笔超500元需附说明及老师签字</span>
+            <span>发票日期需在活动前后30天内</span>
+            <span>票据图片需清晰可辨</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 数据概览 ========== -->
+  <section id="stats" class="py-20 bg-dark relative overflow-hidden">
+    <div class="aurora-bg" id="aurora-bg"></div>
+    <div class="max-w-6xl mx-auto px-6 relative z-10">
+      <div class="mb-12">
+        <h2 id="stat-title" class="font-display text-3xl md:text-5xl font-700 text-white mb-3" >
+          用数据说话
+        </h2>
+        <p id="stat-desc" class="text-white/40 text-base" >
+          已服务国际部所有社团与学生会
+        </p>
+      </div>
+
+      <div class="grid grid-cols-2 md:grid-cols-3 gap-6" data-stat >
+        <div class="py-6 text-center md:text-left">
+          <div class="font-display text-3xl md:text-4xl font-700 text-white counter-num" data-count="15">0</div>
+          <div class="text-white/40 text-sm mt-1">活跃社团</div>
+        </div>
+        <div class="py-6 text-center md:text-left">
+          <div class="font-display text-3xl md:text-4xl font-700 text-white counter-num" data-count="620">0</div>
+          <div class="text-white/40 text-sm mt-1">累计报销</div>
+        </div>
+        <div class="py-6 text-center md:text-left">
+          <div class="font-display text-3xl md:text-4xl font-700 text-white counter-num" data-count="97">0</div>
+          <div class="text-white/40 text-sm mt-1">审批通过率</div>
+        </div>
+        <div class="py-6 text-center md:text-left">
+          <div class="font-display text-3xl md:text-4xl font-700 text-white counter-num" data-count="86">0</div>
+          <div class="text-white/40 text-sm mt-1">已指派任务</div>
+        </div>
+        <div class="py-6 text-center md:text-left">
+          <div class="font-display text-3xl md:text-4xl font-700 text-white counter-num" data-count="23">0</div>
+          <div class="text-white/40 text-sm mt-1">进行中竞标</div>
+        </div>
+        <div class="py-6 text-center md:text-left">
+          <div class="font-display text-3xl md:text-4xl font-700 text-white counter-num" data-count="18">0</div>
+          <div class="text-white/40 text-sm mt-1">平均处理时长(h)</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 社团风采 ========== -->
+  <section id="clubs" class="py-24 bg-surface relative overflow-hidden">
+    <div class="max-w-6xl mx-auto px-6 relative z-10">
+      <div class="mb-14">
+        <h2 id="clubs-title" class="font-display text-3xl md:text-5xl font-700 text-dark mb-4" style="opacity:0; transform:translateY(30px)">
+          社团与学生会
+        </h2>
+        <p id="clubs-desc" class="text-dark/50 text-base" style="opacity:0; transform:translateY(20px)">
+          15个活跃社团与学生会5个部门，共同参与任务与竞标
+        </p>
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-3 gap-5">
+          <!-- 模拟联合国社 -->
+          <div class="pc-card-wrapper" data-pc-card style="--icon:none;--grain:none;--inner-gradient:linear-gradient(145deg,#1E3A2F8c 0%,#22C55E44 100%);--behind-glow-color:rgba(34,197,94,0.5);--behind-glow-size:50%">
+            <div class="pc-behind"></div>
+            <div class="pc-card-shell">
+              <section class="pc-card">
+                <div class="pc-inside">
+                  <div class="pc-shine"></div>
+                  <div class="pc-glare"></div>
+                  <div class="pc-content pc-avatar-content">
+                    <div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:1rem;background:#1E3A2F">
+                      <p style="color:#fff;font-weight:700;font-size:14px;position:relative;z-index:3">模拟联合国社</p>
+                      <p style="color:rgba(255,255,255,0.5);font-size:10px;position:relative;z-index:3">Model United Nations</p>
+                      <div style="margin-top:8px;height:4px;background:rgba(255,255,255,0.1);border-radius:99px;overflow:hidden;position:relative;z-index:3"><div style="height:100%;width:60%;background:#22C55E;border-radius:99px"></div></div>
+                      <p style="color:rgba(255,255,255,0.3);font-size:9px;margin-top:4px;position:relative;z-index:3">经费使用 60%</p>
+                    </div>
+                  </div>
+                  <div class="pc-content"><div class="pc-details"><h3>模拟联合国</h3><p>32人</p></div></div>
+                </div>
+              </section>
+            </div>
+          </div>
+          <!-- 辩论社 -->
+          <div class="pc-card-wrapper" data-pc-card style="--icon:none;--grain:none;--inner-gradient:linear-gradient(145deg,#1A27448c 0%,#3B82F644 100%);--behind-glow-color:rgba(59,130,246,0.5);--behind-glow-size:50%">
+            <div class="pc-behind"></div>
+            <div class="pc-card-shell">
+              <section class="pc-card">
+                <div class="pc-inside">
+                  <div class="pc-shine"></div>
+                  <div class="pc-glare"></div>
+                  <div class="pc-content pc-avatar-content">
+                    <div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:1rem;background:#1A2744">
+                      <p style="color:#fff;font-weight:700;font-size:14px;position:relative;z-index:3">辩论社</p>
+                      <p style="color:rgba(255,255,255,0.5);font-size:10px;position:relative;z-index:3">Debate Club</p>
+                      <div style="margin-top:8px;height:4px;background:rgba(255,255,255,0.1);border-radius:99px;overflow:hidden;position:relative;z-index:3"><div style="height:100%;width:45%;background:#3B82F6;border-radius:99px"></div></div>
+                      <p style="color:rgba(255,255,255,0.3);font-size:9px;margin-top:4px;position:relative;z-index:3">经费使用 45%</p>
+                    </div>
+                  </div>
+                  <div class="pc-content"><div class="pc-details"><h3>辩论社</h3><p>28人</p></div></div>
+                </div>
+              </section>
+            </div>
+          </div>
+          <!-- 戏剧社 -->
+          <div class="pc-card-wrapper" data-pc-card style="--icon:none;--grain:none;--inner-gradient:linear-gradient(145deg,#2D1B368c 0%,#A855F744 100%);--behind-glow-color:rgba(168,85,247,0.5);--behind-glow-size:50%">
+            <div class="pc-behind"></div>
+            <div class="pc-card-shell">
+              <section class="pc-card">
+                <div class="pc-inside">
+                  <div class="pc-shine"></div>
+                  <div class="pc-glare"></div>
+                  <div class="pc-content pc-avatar-content">
+                    <div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:1rem;background:#2D1B36">
+                      <p style="color:#fff;font-weight:700;font-size:14px;position:relative;z-index:3">戏剧社</p>
+                      <p style="color:rgba(255,255,255,0.5);font-size:10px;position:relative;z-index:3">Drama Club</p>
+                      <div style="margin-top:8px;height:4px;background:rgba(255,255,255,0.1);border-radius:99px;overflow:hidden;position:relative;z-index:3"><div style="height:100%;width:72%;background:#A855F7;border-radius:99px"></div></div>
+                      <p style="color:rgba(255,255,255,0.3);font-size:9px;margin-top:4px;position:relative;z-index:3">经费使用 72%</p>
+                    </div>
+                  </div>
+                  <div class="pc-content"><div class="pc-details"><h3>戏剧社</h3><p>25人</p></div></div>
+                </div>
+              </section>
+            </div>
+          </div>
+          <!-- 音乐社 -->
+          <div class="pc-card-wrapper" data-pc-card style="--icon:none;--grain:none;--inner-gradient:linear-gradient(145deg,#2A1F1F8c 0%,#F9731644 100%);--behind-glow-color:rgba(249,115,22,0.5);--behind-glow-size:50%">
+            <div class="pc-behind"></div>
+            <div class="pc-card-shell">
+              <section class="pc-card">
+                <div class="pc-inside">
+                  <div class="pc-shine"></div>
+                  <div class="pc-glare"></div>
+                  <div class="pc-content pc-avatar-content">
+                    <div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:1rem;background:#2A1F1F">
+                      <p style="color:#fff;font-weight:700;font-size:14px;position:relative;z-index:3">音乐社</p>
+                      <p style="color:rgba(255,255,255,0.5);font-size:10px;position:relative;z-index:3">Music Club</p>
+                      <div style="margin-top:8px;height:4px;background:rgba(255,255,255,0.1);border-radius:99px;overflow:hidden;position:relative;z-index:3"><div style="height:100%;width:38%;background:#F97316;border-radius:99px"></div></div>
+                      <p style="color:rgba(255,255,255,0.3);font-size:9px;margin-top:4px;position:relative;z-index:3">经费使用 38%</p>
+                    </div>
+                  </div>
+                  <div class="pc-content"><div class="pc-details"><h3>音乐社</h3><p>30人</p></div></div>
+                </div>
+              </section>
+            </div>
+          </div>
+          <!-- 篮球社 -->
+          <div class="pc-card-wrapper" data-pc-card style="--icon:none;--grain:none;--inner-gradient:linear-gradient(145deg,#1F29238c 0%,#EAB30844 100%);--behind-glow-color:rgba(234,179,8,0.5);--behind-glow-size:50%">
+            <div class="pc-behind"></div>
+            <div class="pc-card-shell">
+              <section class="pc-card">
+                <div class="pc-inside">
+                  <div class="pc-shine"></div>
+                  <div class="pc-glare"></div>
+                  <div class="pc-content pc-avatar-content">
+                    <div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:1rem;background:#1F2923">
+                      <p style="color:#fff;font-weight:700;font-size:14px;position:relative;z-index:3">篮球社</p>
+                      <p style="color:rgba(255,255,255,0.5);font-size:10px;position:relative;z-index:3">Basketball Club</p>
+                      <div style="margin-top:8px;height:4px;background:rgba(255,255,255,0.1);border-radius:99px;overflow:hidden;position:relative;z-index:3"><div style="height:100%;width:55%;background:#EAB308;border-radius:99px"></div></div>
+                      <p style="color:rgba(255,255,255,0.3);font-size:9px;margin-top:4px;position:relative;z-index:3">经费使用 55%</p>
+                    </div>
+                  </div>
+                  <div class="pc-content"><div class="pc-details"><h3>篮球社</h3><p>35人</p></div></div>
+                </div>
+              </section>
+            </div>
+          </div>
+          <!-- 科技创新社 -->
+          <div class="pc-card-wrapper" data-pc-card style="--icon:none;--grain:none;--inner-gradient:linear-gradient(145deg,#0F172A8c 0%,#0EA5E944 100%);--behind-glow-color:rgba(14,165,233,0.5);--behind-glow-size:50%">
+            <div class="pc-behind"></div>
+            <div class="pc-card-shell">
+              <section class="pc-card">
+                <div class="pc-inside">
+                  <div class="pc-shine"></div>
+                  <div class="pc-glare"></div>
+                  <div class="pc-content pc-avatar-content">
+                    <div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:1rem;background:#0F172A">
+                      <p style="color:#fff;font-weight:700;font-size:14px;position:relative;z-index:3">科技创新社</p>
+                      <p style="color:rgba(255,255,255,0.5);font-size:10px;position:relative;z-index:3">Tech Innovation</p>
+                      <div style="margin-top:8px;height:4px;background:rgba(255,255,255,0.1);border-radius:99px;overflow:hidden;position:relative;z-index:3"><div style="height:100%;width:82%;background:#0EA5E9;border-radius:99px"></div></div>
+                      <p style="color:rgba(255,255,255,0.3);font-size:9px;margin-top:4px;position:relative;z-index:3">经费使用 82%</p>
+                    </div>
+                  </div>
+                  <div class="pc-content"><div class="pc-details"><h3>科技创新社</h3><p>22人</p></div></div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+    </div>
+  </section>
+
+  <!-- ========== 发展历程 ========== -->
+  <section id="milestones" class="py-24 bg-white relative overflow-hidden">
+    <div class="max-w-4xl mx-auto px-6 relative z-10">
+      <div class="text-center mb-16">
+        <h2 id="milestone-title" class="font-display text-3xl md:text-5xl font-700 text-dark mb-4" >
+          发展历程
+        </h2>
+        <p id="milestone-desc" class="text-dark/50 text-base" >
+          从报销系统到综合管理平台
+        </p>
+      </div>
+
+      <div class="timeline">
+        <!-- 里程碑1 -->
+        <div class="timeline-item" data-milestone >
+          <div class="timeline-node"></div>
+          <div class="spotlight-card p-5" style="--spotlight-color: rgba(34,197,94,0.06)">
+            <span class="font-display text-xs text-primary font-600">2025.03</span>
+            <h4 class="font-display font-700 text-dark text-sm mt-1">系统立项</h4>
+            <p class="text-dark/50 text-xs mt-1 leading-relaxed">国际部学生会技术团队启动开发，规划经费管理数字化方案</p>
+          </div>
+        </div>
+        <!-- 里程碑2 -->
+        <div class="timeline-item" data-milestone >
+          <div class="timeline-node"></div>
+          <div class="spotlight-card p-5" style="--spotlight-color: rgba(34,197,94,0.06)">
+            <span class="font-display text-xs text-primary font-600">2025.06</span>
+            <h4 class="font-display font-700 text-dark text-sm mt-1">开发测试</h4>
+            <p class="text-dark/50 text-xs mt-1 leading-relaxed">报销模块上线试运行，首批5个社团接入测试</p>
+          </div>
+        </div>
+        <!-- 里程碑3 -->
+        <div class="timeline-item" data-milestone >
+          <div class="timeline-node"></div>
+          <div class="spotlight-card p-5" style="--spotlight-color: rgba(34,197,94,0.06)">
+            <span class="font-display text-xs text-primary font-600">2025.09</span>
+            <h4 class="font-display font-700 text-dark text-sm mt-1">功能扩展</h4>
+            <p class="text-dark/50 text-xs mt-1 leading-relaxed">新增任务指派与竞标模块，从报销工具升级为综合管理平台</p>
+          </div>
+        </div>
+        <!-- 里程碑4 -->
+        <div class="timeline-item" data-milestone >
+          <div class="timeline-node"></div>
+          <div class="spotlight-card p-5" style="--spotlight-color: rgba(34,197,94,0.06)">
+            <span class="font-display text-xs text-primary font-600">2025.12</span>
+            <h4 class="font-display font-700 text-dark text-sm mt-1">正式上线</h4>
+            <p class="text-dark/50 text-xs mt-1 leading-relaxed">综合管理平台全面投入使用，覆盖国际部全部社团与学生会</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== CTA 区域 ========== -->
+  <section id="start" class="py-24 bg-surface relative overflow-hidden">
+    <div class="max-w-4xl mx-auto px-6 relative z-10">
+      <div class="mb-12">
+        <h2 id="cta-title" class="font-display text-3xl md:text-5xl font-700 text-dark mb-4" >
+          开始使用
+        </h2>
+        <p id="cta-desc" class="text-dark/50 text-base md:text-lg mb-2" >
+          加入巴川量子国际部综合管理平台，任务指派·竞标·报销一站式完成
+        </p>
+        <p id="cta-sub" class="text-dark/30 text-sm" >
+          首次登录请使用学校分配的账号，如有疑问请联系学生会技术部
+        </p>
+      </div>
+
+      <div id="cta-buttons" class="flex flex-col sm:flex-row items-start gap-4 mb-14" >
+        <div class="click-spark-wrap">
+          <canvas id="spark-canvas"></canvas>
+          <div class="star-border">
+            <div class="border-gradient-bottom" style="background: radial-gradient(circle, #15803D, transparent 10%)"></div>
+            <div class="border-gradient-top" style="background: radial-gradient(circle, #15803D, transparent 10%)"></div>
+            <a href="#" class="inner-content group inline-flex items-center gap-2 bg-dark text-white font-semibold px-8 py-3.5 rounded-full text-sm cursor-pointer transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]">
+              学生会入口
+              <svg class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </a>
+          </div>
+        </div>
+        <div class="click-spark-wrap">
+          <canvas id="spark-canvas-2"></canvas>
+          <div class="star-border">
+            <div class="border-gradient-bottom" style="background: radial-gradient(circle, #15803D, transparent 10%)"></div>
+            <div class="border-gradient-top" style="background: radial-gradient(circle, #15803D, transparent 10%)"></div>
+            <a href="#" class="inner-content group inline-flex items-center gap-2 bg-dark text-white font-semibold px-8 py-3.5 rounded-full text-sm cursor-pointer transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]">
+              社团入口
+              <svg class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </a>
+          </div>
+        </div>
+        <div class="click-spark-wrap">
+          <canvas id="spark-canvas-3"></canvas>
+          <div class="star-border">
+            <div class="border-gradient-bottom" style="background: radial-gradient(circle, #15803D, transparent 10%)"></div>
+            <div class="border-gradient-top" style="background: radial-gradient(circle, #15803D, transparent 10%)"></div>
+            <a href="#" class="inner-content group inline-flex items-center gap-2 bg-dark text-white font-semibold px-8 py-3.5 rounded-full text-sm cursor-pointer transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]">
+              个人入口
+              <svg class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- FAQ 手风琴 -->
+      <div  id="cta-faq">
+        <h4 class="font-display font-600 text-dark text-sm mb-4">常见问题</h4>
+        <div class="border-t border-dark/8">
+          <div class="faq-item py-4 cursor-pointer" onclick="this.classList.toggle('open')">
+            <div class="flex items-center justify-between">
+              <span class="text-dark/70 text-sm font-medium">如何获取账号？</span>
+              <span class="faq-toggle text-dark/30 text-lg leading-none">+</span>
+            </div>
+            <div class="faq-answer">
+              <p class="text-dark/50 text-sm pt-3">使用学校分配的学号及初始密码，首次登录后请修改密码</p>
+            </div>
+          </div>
+          <div class="faq-item py-4 cursor-pointer" onclick="this.classList.toggle('open')">
+            <div class="flex items-center justify-between">
+              <span class="text-dark/70 text-sm font-medium">任务指派和竞标有什么区别？</span>
+              <span class="faq-toggle text-dark/30 text-lg leading-none">+</span>
+            </div>
+            <div class="faq-answer">
+              <p class="text-dark/50 text-sm pt-3">指派是由上级直接下达任务给指定对象，竞标是发布公开任务由团队或个人竞争承接</p>
+            </div>
+          </div>
+          <div class="faq-item py-4 cursor-pointer" onclick="this.classList.toggle('open')">
+            <div class="flex items-center justify-between">
+              <span class="text-dark/70 text-sm font-medium">谁可以发布竞标任务？</span>
+              <span class="faq-toggle text-dark/30 text-lg leading-none">+</span>
+            </div>
+            <div class="faq-answer">
+              <p class="text-dark/50 text-sm pt-3">学校领导、老师和学生会干部均可发布竞标任务</p>
+            </div>
+          </div>
+          <div class="faq-item py-4 cursor-pointer" onclick="this.classList.toggle('open')">
+            <div class="flex items-center justify-between">
+              <span class="text-dark/70 text-sm font-medium">竞标任务如何关联经费？</span>
+              <span class="faq-toggle text-dark/30 text-lg leading-none">+</span>
+            </div>
+            <div class="faq-answer">
+              <p class="text-dark/50 text-sm pt-3">竞标时设定项目预算，任务完成后凭票据发起报销，预算与实际报销额对比核算</p>
+            </div>
+          </div>
+          <div class="faq-item py-4 cursor-pointer" onclick="this.classList.toggle('open')">
+            <div class="flex items-center justify-between">
+              <span class="text-dark/70 text-sm font-medium">报销被退回怎么办？</span>
+              <span class="faq-toggle text-dark/30 text-lg leading-none">+</span>
+            </div>
+            <div class="faq-answer">
+              <p class="text-dark/50 text-sm pt-3">查看退回原因，修改后重新提交即可</p>
+            </div>
+          </div>
+          <div class="faq-item py-4 cursor-pointer" onclick="this.classList.toggle('open')">
+            <div class="flex items-center justify-between">
+              <span class="text-dark/70 text-sm font-medium">审批需要多久？</span>
+              <span class="faq-toggle text-dark/30 text-lg leading-none">+</span>
+            </div>
+            <div class="faq-answer">
+              <p class="text-dark/50 text-sm pt-3">工作日内平均18小时完成全流程</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  
+
+  </section>
+
+  <!-- ========== Footer ========== -->
+  <footer class="bg-dark py-10 border-t border-white/5">
+    <div class="max-w-6xl mx-auto px-6">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
+        <div>
+          <div class="flex items-center gap-3 mb-3">
+            <img src="WPS图片-抠图.png" alt="巴川量子学校" class="w-7 h-7 rounded-lg object-contain" />
+            <span class="font-display font-600 text-white/70 text-sm">巴川量子 · 综合管理平台</span>
+          </div>
+          <p class="text-white/30 text-xs leading-relaxed">重庆巴川量子学校国际部任务管理与经费报销平台</p>
+        </div>
+        <div>
+          <h4 class="text-white/50 font-medium text-xs mb-3 tracking-wide">快速链接</h4>
+          <div class="flex flex-col gap-1.5">
+            <a href="#features" class="text-white/30 hover:text-white/60 text-xs transition-colors">功能概览</a>
+            <a href="#assign" class="text-white/30 hover:text-white/60 text-xs transition-colors">任务指派</a>
+            <a href="#bid" class="text-white/30 hover:text-white/60 text-xs transition-colors">任务竞标</a>
+            <a href="#process" class="text-white/30 hover:text-white/60 text-xs transition-colors">报销管理</a>
+            <a href="#stats" class="text-white/30 hover:text-white/60 text-xs transition-colors">数据概览</a>
+            <a href="#milestones" class="text-white/30 hover:text-white/60 text-xs transition-colors">发展历程</a>
+          </div>
+        </div>
+        <div>
+          <h4 class="text-white/50 font-medium text-xs mb-3 tracking-wide">联系我们</h4>
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center gap-2 text-white/30 text-xs">
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+              重庆市铜梁区 · 巴川量子学校
+            </div>
+            <div class="flex items-center gap-2 text-white/30 text-xs">
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+              su@bachuan.edu.cn
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LogoLoop -->
+      <div class="overflow-hidden py-4 border-t border-white/5 mb-5">
+        <div class="logo-loop-track" id="logo-loop-track">
+          <span class="logo-loop-item text-white">学生会</span>
+          <span class="logo-loop-item text-primary-light">模拟联合国</span>
+          <span class="logo-loop-item text-white">辩论社</span>
+          <span class="logo-loop-item text-primary-light">戏剧社</span>
+          <span class="logo-loop-item text-white">音乐社</span>
+          <span class="logo-loop-item text-primary-light">篮球社</span>
+          <span class="logo-loop-item text-white">科技创新社</span>
+          <span class="logo-loop-item text-primary-light">志愿者协会</span>
+          <span class="logo-loop-item text-white">摄影社</span>
+          <span class="logo-loop-item text-primary-light">学生会</span>
+          <span class="logo-loop-item text-white">模拟联合国</span>
+          <span class="logo-loop-item text-primary-light">辩论社</span>
+        </div>
+      </div>
+
+      <div class="border-t border-white/5 pt-5 flex flex-col md:flex-row items-center justify-between gap-3">
+        <p class="text-white/20 text-xs">© 2026 重庆巴川量子学校国际部 · 综合管理平台</p>
+        <p class="text-white/10 text-[10px]">仅供国际部师生使用</p>
+      </div>
+    </div>
+  </footer>
+
+
+  
+  <!-- ========== Noise 噪点覆盖 ========== -->
+  <canvas class="noise-overlay" id="noise-canvas"></canvas>
+
+  <!-- ========== Lightfall 着色器脚本 ========== -->
+  <script>
+  window._lfVertex = `
+  attribute vec2 position;
+  attribute vec2 uv;
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = vec4(position, 0.0, 1.0);
+  }
+  `;
+  </script>
+  <script>
+  window._lfFragment1 = `
+  precision highp float;
+  uniform vec3  iResolution;
+  uniform vec2  iMouse;
+  uniform float iTime;
+  uniform vec3  uColor0;
+  uniform vec3  uColor1;
+  uniform vec3  uColor2;
+  uniform vec3  uColor3;
+  uniform vec3  uColor4;
+  uniform vec3  uColor5;
+  uniform vec3  uColor6;
+  uniform vec3  uColor7;
+  uniform int   uColorCount;
+  uniform vec3  uBgColor;
+  uniform vec3  uMouseColor;
+  uniform float uSpeed;
+  uniform int   uStreakCount;
+  uniform float uStreakWidth;
+  uniform float uStreakLength;
+  uniform float uGlow;
+  uniform float uDensity;
+  uniform float uTwinkle;
+  uniform float uZoom;
+  uniform float uBgGlow;
+  uniform float uOpacity;
+  uniform float uMouseEnabled;
+  uniform float uMouseStrength;
+  uniform float uMouseRadius;
+  varying vec2 vUv;
+  vec3 palette(float h) {
+    int count = uColorCount;
+    if (count < 1) count = 1;
+    int idx = int(floor(clamp(h, 0.0, 0.999999) * float(count)));
+    if (idx <= 0) return uColor0;
+    if (idx == 1) return uColor1;
+    if (idx == 2) return uColor2;
+    if (idx == 3) return uColor3;
+    if (idx == 4) return uColor4;
+    if (idx == 5) return uColor5;
+    if (idx == 6) return uColor6;
+    return uColor7;
+  }
+  vec3 tanhv(vec3 x) {
+    vec3 e = exp(-2.0 * x);
+    return (1.0 - e) / (1.0 + e);
+  }
+  `;
+  </script>
+  <script>
+  window._lfFragment2 = `
+  vec2 sceneC(vec2 frag, vec2 r) {
+    vec2 P = (frag + frag - r) / r.x;
+    float z = 0.0;
+    float d = 1e3;
+    vec4 O = vec4(0.0);
+    for (int k = 0; k < 39; k++) {
+      if (d <= 1e-4) break;
+      O = z * normalize(vec4(P, uZoom, 0.0)) - vec4(0.0, 4.0, 1.0, 0.0) / 4.5;
+      d = 1.0 - sqrt(length(O * O));
+      z += d;
+    }
+    return vec2(O.x, atan(O.z, O.y));
+  }
+  void mainImage(out vec4 o, vec2 C) {
+    vec2 r = iResolution.xy;
+    vec2 uv0 = (C + C - r) / r.x;
+    float T = 0.1 * iTime * uSpeed + 9.0;
+    float angRings = max(1.0, floor(6.28318530718 * max(uDensity, 0.05) + 0.5));
+    vec2 Y = vec2(5e-3, 6.28318530718 / angRings);
+    vec2 c0 = sceneC(C, r);
+    vec2 cdx = sceneC(C + vec2(1.0, 0.0), r);
+    vec2 cdy = sceneC(C + vec2(0.0, 1.0), r);
+    vec2 dCx = cdx - c0;
+    vec2 dCy = cdy - c0;
+    dCx.y -= 6.28318530718 * floor(dCx.y / 6.28318530718 + 0.5);
+    dCy.y -= 6.28318530718 * floor(dCy.y / 6.28318530718 + 0.5);
+    vec2 fw = abs(dCx) + abs(dCy);
+    C = c0;
+    vec2 P = vec2(2.0, 1.0) * uv0 - (r / r.x) * vec2(0.0, 1.0);
+    vec4 O = vec4(uBgColor * 90.0 * uBgGlow / (1e3 * dot(P, P) + 6.0), 0.0);
+    float mGlow = 0.0;
+    if (uMouseEnabled > 0.5) {
+      vec2 mN = (iMouse + iMouse - r) / r.x;
+      float md = length(uv0 - mN);
+      mGlow = exp(-md * md / max(uMouseRadius * uMouseRadius, 1e-4)) * uMouseStrength;
+      O.rgb += uMouseColor * mGlow * 0.25;
+    }
+    float zr = 5e-4 * uStreakWidth;
+    vec2 rr = vec2(max(length(fw), 1e-5));
+    float tail = 19.0 / max(uStreakLength, 0.05);
+    for (int m = 0; m < 16; m++) {
+      if (m >= uStreakCount) break;
+      float jf = float(m) + 1.0;
+      float ic = fract(sin(dot(vec2(jf, floor(C.x / Y.x + 0.5)), vec2(7.0, 11.0)) * 73.0));
+      vec2 Pp = C - (T + T * ic) * vec2(0.0, 1.0);
+      Pp -= floor(Pp / Y + 0.5) * Y;
+      float h = fract(8663.0 * ic);
+      vec3 col = palette(h);
+      float weight = mix(1.5, 1.0 + sin(T + 7.0 * h + 4.0), uTwinkle);
+      weight *= (1.0 + mGlow * 2.0);
+      vec2 inner = vec2(length(max(Pp, vec2(-1.0, 0.0))), length(Pp) - zr) - zr;
+      vec2 sm = vec2(1.0) - smoothstep(-rr, rr, inner);
+      O.rgb += dot(sm, vec2(exp(tail * Pp.y), 3.0)) * col * weight;
+      C.x += Y.x / 8.0;
+    }
+    vec3 colr = sqrt(tanhv(max(O.rgb * uGlow - vec3(0.04, 0.08, 0.02), 0.0)));
+    o = vec4(colr, uOpacity);
+  }
+  void main() {
+    vec4 color;
+    mainImage(color, vUv * iResolution.xy);
+    gl_FragColor = color;
+  }
+  `;
+  </script>
+
+  <!-- ========== GSAP 动画脚本 ========== -->
+  <script>
+    // 注册 GSAP 插件
+    gsap.registerPlugin(ScrollTrigger, SplitText, ScrollSmoother, DrawSVGPlugin, ScrambleTextPlugin);
+
+    // ===== Noise 噪点覆盖 =====
+    (function initNoise() {
+      const canvas = document.getElementById('noise-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d', { alpha: true });
+      if (!ctx) return;
+      const canvasSize = 1024;
+      let frame = 0;
+      const patternRefreshInterval = 2;
+      const patternAlpha = 12;
+
+      function resize() {
+        canvas.width = canvasSize;
+        canvas.height = canvasSize;
+        canvas.style.width = '100vw';
+        canvas.style.height = '100vh';
+      }
+
+      function drawGrain() {
+        const imageData = ctx.createImageData(canvasSize, canvasSize);
+        const data = imageData.data;
+        for (let i = 0; i < data.length; i += 4) {
+          const value = Math.random() * 255;
+          data[i] = value;
+          data[i + 1] = value;
+          data[i + 2] = value;
+          data[i + 3] = patternAlpha;
+        }
+        ctx.putImageData(imageData, 0, 0);
+      }
+
+      function loop() {
+        if (frame % patternRefreshInterval === 0) drawGrain();
+        frame++;
+        requestAnimationFrame(loop);
+      }
+
+      resize();
+      window.addEventListener('resize', resize);
+      loop();
+    })();
+
+    // ===== ShinyText 光泽扫光 =====
+    (function initShinyText() {
+      const el = document.getElementById('hero-shiny');
+      if (!el) return;
+      let elapsed = 0;
+      let lastTime = null;
+      const duration = 3000; // 3s per sweep
+      const delayDur = 1500; // 1.5s delay
+
+      function animate(time) {
+        if (lastTime === null) { lastTime = time; requestAnimationFrame(animate); return; }
+        const dt = time - lastTime;
+        lastTime = time;
+        elapsed += dt;
+
+        const cycle = duration + delayDur;
+        const cycleTime = elapsed % cycle;
+        let p;
+        if (cycleTime < duration) {
+          p = cycleTime / duration;
+        } else {
+          p = 1;
+        }
+        // p=0 -> 150% (off right), p=1 -> -50% (off left)
+        const pos = `${150 - p * 2}% center`;
+        el.style.backgroundPosition = pos;
+        requestAnimationFrame(animate);
+      }
+      requestAnimationFrame(animate);
+    })();
+
+    // ===== 公告条入场 =====
+    gsap.to('#announce', { opacity: 1, duration: 0.5, delay: 0.1, ease: 'power2.out' });
+
+    // ===== StaggeredMenu 交互初始化 (移动端) =====
+    (function initStaggeredMenu() {
+      const wrapper = document.getElementById('sm-wrapper');
+      const panel = document.getElementById('sm-panel');
+      const prelayers = document.getElementById('sm-prelayers');
+      const toggle = document.getElementById('sm-toggle');
+      const icon = document.getElementById('sm-icon');
+      const textInner = document.getElementById('sm-text-inner');
+      if (!wrapper || !panel || !toggle || !icon || !textInner) return;
+
+      const preLayerEls = prelayers ? Array.from(prelayers.querySelectorAll('.sm-prelayer')) : [];
+      let isOpen = false;
+      let busy = false;
+      let openTl = null;
+
+      gsap.set([panel, ...preLayerEls], { xPercent: 100, opacity: 1 });
+      if (prelayers) gsap.set(prelayers, { xPercent: 0, opacity: 1 });
+      gsap.set(icon, { rotate: 0, transformOrigin: '50% 50%' });
+      gsap.set(textInner, { yPercent: 0 });
+
+      const itemEls = Array.from(panel.querySelectorAll('.sm-panel-itemLabel'));
+      const numberEls = Array.from(panel.querySelectorAll('.sm-panel-list[data-numbering] .sm-panel-item'));
+
+      function buildOpenTimeline() {
+        openTl?.kill();
+        if (itemEls.length) gsap.set(itemEls, { yPercent: 140, rotate: 10 });
+        if (numberEls.length) gsap.set(numberEls, { '--sm-num-opacity': 0 });
+        const tl = gsap.timeline({ paused: true });
+        preLayerEls.forEach((el, i) => {
+          tl.fromTo(el, { xPercent: 100 }, { xPercent: 0, duration: 0.5, ease: 'power4.out' }, i * 0.07);
+        });
+        const lastTime = preLayerEls.length ? (preLayerEls.length - 1) * 0.07 : 0;
+        const panelInsert = lastTime + (preLayerEls.length ? 0.08 : 0);
+        tl.fromTo(panel, { xPercent: 100 }, { xPercent: 0, duration: 0.65, ease: 'power4.out' }, panelInsert);
+        if (itemEls.length) {
+          const itemsStart = panelInsert + 0.65 * 0.15;
+          tl.to(itemEls, { yPercent: 0, rotate: 0, duration: 1, ease: 'power4.out', stagger: { each: 0.1, from: 'start' } }, itemsStart);
+          if (numberEls.length) tl.to(numberEls, { duration: 0.6, ease: 'power2.out', '--sm-num-opacity': 1, stagger: { each: 0.08, from: 'start' } }, itemsStart + 0.1);
+        }
+        openTl = tl;
+        return tl;
+      }
+
+      function openMenu() {
+        if (busy) return;
+        busy = true; isOpen = true;
+        wrapper.setAttribute('data-open', '');
+        panel.setAttribute('aria-hidden', 'false');
+        toggle.setAttribute('aria-label', '关闭菜单');
+        const tl = buildOpenTimeline();
+        tl.eventCallback('onComplete', () => { busy = false; });
+        tl.play(0);
+        gsap.to(icon, { rotate: 225, duration: 0.8, ease: 'power4.out', overwrite: 'auto' });
+        textInner.innerHTML = '<span class="sm-toggle-line">菜单</span><span class="sm-toggle-line">关闭</span><span class="sm-toggle-line">菜单</span><span class="sm-toggle-line">关闭</span>';
+        gsap.set(textInner, { yPercent: 0 });
+        gsap.to(textInner, { yPercent: -75, duration: 0.6, ease: 'power4.out' });
+      }
+
+      function closeMenu() {
+        openTl?.kill(); openTl = null;
+        isOpen = false; busy = true;
+        wrapper.removeAttribute('data-open');
+        panel.setAttribute('aria-hidden', 'true');
+        toggle.setAttribute('aria-label', '打开菜单');
+        const all = [...preLayerEls, panel];
+        gsap.to(all, {
+          xPercent: 100, duration: 0.32, ease: 'power3.in', overwrite: 'auto',
+          onComplete: () => {
+            if (itemEls.length) gsap.set(itemEls, { yPercent: 140, rotate: 10 });
+            if (numberEls.length) gsap.set(numberEls, { '--sm-num-opacity': 0 });
+            busy = false;
+          }
+        });
+        gsap.to(icon, { rotate: 0, duration: 0.35, ease: 'power3.inOut', overwrite: 'auto' });
+        textInner.innerHTML = '<span class="sm-toggle-line">关闭</span><span class="sm-toggle-line">菜单</span><span class="sm-toggle-line">关闭</span><span class="sm-toggle-line">菜单</span>';
+        gsap.set(textInner, { yPercent: 0 });
+        gsap.to(textInner, { yPercent: -75, duration: 0.6, ease: 'power4.out' });
+      }
+
+      toggle.addEventListener('click', () => { if (isOpen) closeMenu(); else openMenu(); });
+      document.addEventListener('mousedown', (e) => { if (isOpen && !panel.contains(e.target) && !toggle.contains(e.target)) closeMenu(); });
+      document.addEventListener('touchstart', (e) => { if (isOpen && !panel.contains(e.target) && !toggle.contains(e.target)) closeMenu(); }, { passive: true });
+      panel.querySelectorAll('.sm-panel-item').forEach(link => { link.addEventListener('click', () => { if (isOpen) closeMenu(); }); });
+    })();
+    // ===== Hero 入场动画序列 =====
+    const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+    heroTl.fromTo('#hero-tag', { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.6 }, 0.3)
+      .fromTo('#hero-title', { opacity: 0, y: 30, filter: 'blur(8px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1 }, 0.5)
+      .fromTo('#hero-desc', { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.7 }, 1)
+      .fromTo('#hero-buttons', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.6 }, 1.3)
+      .fromTo('#hero-visual', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.8 }, 1.5);
+
+    // SplitText for hero title
+    if (typeof SplitText !== 'undefined') {
+      const heroTitleEl = document.getElementById('hero-title');
+      if (heroTitleEl) {
+        const st = new SplitText(heroTitleEl, { type: 'chars,words' });
+        gsap.from(st.chars, {
+          opacity: 0, y: 20, rotateX: -40,
+          stagger: 0.02, duration: 0.6, ease: 'power2.out',
+          delay: 0.6
+        });
+      }
+    }
+
+    // DecryptedText
+    (function initDecryptedText() {
+      const el = document.getElementById('decrypt-text');
+      const cursor = document.getElementById('decrypt-cursor');
+      if (!el) return;
+      const originalText = el.dataset.decrypt || el.textContent;
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%';
+      let revealedCount = 0;
+      let iterations = 0;
+      const maxIterations = 12;
+      const speed = 45;
+      const interval = setInterval(() => {
+        iterations++;
+        let display = '';
+        for (let i = 0; i < originalText.length; i++) {
+          if (originalText[i] === ' ') { display += ' '; continue; }
+          if (i < revealedCount) { display += originalText[i]; }
+          else { display += chars[Math.floor(Math.random() * chars.length)]; }
+        }
+        el.textContent = display;
+        if (iterations % 2 === 0 && revealedCount < originalText.length) revealedCount++;
+        if (revealedCount >= originalText.length || iterations >= maxIterations * 2) {
+          clearInterval(interval);
+          el.textContent = originalText;
+          if (cursor) gsap.to(cursor, { opacity: 0, delay: 1, duration: 0.3 });
+        }
+      }, speed);
+    })();
+
+    // ===== Features ScrollTrigger =====
+    gsap.fromTo('#feat-title', { opacity: 0, y: 24, filter: 'blur(6px)' }, {
+      scrollTrigger: { trigger: '#features', start: 'top 80%', toggleActions: 'play reverse play reverse' },
+      opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.8,
+    });
+    gsap.fromTo('#feat-desc', { opacity: 0, y: 16, filter: 'blur(4px)' }, {
+      scrollTrigger: { trigger: '#features', start: 'top 80%', toggleActions: 'play reverse play reverse' },
+      opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.6,
+    });
+
+    gsap.fromTo('[data-feat]', { opacity: 0, y: 40, scale: 0.95, filter: 'blur(6px)' }, {
+      scrollTrigger: { trigger: '#features', start: 'top 70%', toggleActions: 'play reverse play reverse' },
+      opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: 0.8, stagger: 0.1, ease: 'power2.out',
+    });
+
+    // ===== ScrollVelocity marquee =====
+    (function initScrollVelocity() {
+      const track1 = document.getElementById('marquee-track-1');
+      const track2 = document.getElementById('marquee-track-2');
+      if (!track1 || !track2) return;
+
+      const baseVelocity = 0.5;
+      let currentVelocity = baseVelocity;
+      let posX1 = 0, posX2 = 0;
+
+      ScrollTrigger.create({
+        trigger: '#marquee',
+        start: 'top bottom',
+        end: 'bottom top',
+        onUpdate: (self) => {
+          const vel = self.getVelocity();
+          currentVelocity = baseVelocity + Math.abs(vel) * 0.002;
+          if (currentVelocity > 8) currentVelocity = 8;
+        }
+      });
+
+      function animateMarquee() {
+        const w1 = track1.scrollWidth / 2;
+        const w2 = track2.scrollWidth / 2;
+        posX1 -= currentVelocity;
+        posX2 += currentVelocity;
+        if (posX1 <= -w1) posX1 += w1;
+        if (posX2 >= 0) posX2 -= w2;
+        track1.style.transform = `translateX(${posX1}px)`;
+        track2.style.transform = `translateX(${posX2}px)`;
+        requestAnimationFrame(animateMarquee);
+      }
+      requestAnimationFrame(animateMarquee);
+    })();
+
+    // ===== 任务指派 ScrollTrigger =====
+    gsap.fromTo('#assign-title', { opacity: 0, y: 24 }, {
+      scrollTrigger: { trigger: '#assign', start: 'top 80%', toggleActions: 'play reverse play reverse' },
+      opacity: 1, y: 0, duration: 0.8,
+    });
+    gsap.fromTo('#assign-desc', { opacity: 0, y: 16 }, {
+      scrollTrigger: { trigger: '#assign', start: 'top 80%', toggleActions: 'play reverse play reverse' },
+      opacity: 1, y: 0, duration: 0.6,
+    });
+    gsap.fromTo('#hierarchy-visual', { opacity: 0, x: -30 }, {
+      scrollTrigger: { trigger: '#assign', start: 'top 70%', toggleActions: 'play reverse play reverse' },
+      opacity: 1, x: 0, duration: 0.8, ease: 'power2.out',
+    });
+    gsap.fromTo('[data-assign-card]', { opacity: 0, x: 30 }, {
+      scrollTrigger: { trigger: '#assign', start: 'top 70%', toggleActions: 'play reverse play reverse' },
+      opacity: 1, x: 0, duration: 0.8, ease: 'power2.out',
+    });
+
+    // Hierarchy SVG lines DrawSVG animation
+    gsap.fromTo('.hierarchy-line', { drawSVG: '0%' }, {
+      scrollTrigger: { trigger: '#hierarchy-svg', start: 'top 85%', toggleActions: 'play reverse play reverse' },
+      drawSVG: '100%', duration: 1.2, stagger: 0.2, ease: 'power2.out',
+    });
+
+    // ===== 任务竞标 ScrollTrigger =====
+    gsap.fromTo('#bid-title', { opacity: 0, y: 24 }, {
+      scrollTrigger: { trigger: '#bid', start: 'top 80%', toggleActions: 'play reverse play reverse' },
+      opacity: 1, y: 0, duration: 0.8,
+    });
+    gsap.fromTo('#bid-desc', { opacity: 0, y: 16 }, {
+      scrollTrigger: { trigger: '#bid', start: 'top 80%', toggleActions: 'play reverse play reverse' },
+      opacity: 1, y: 0, duration: 0.6,
+    });
+    gsap.fromTo('[data-bid-card]', { opacity: 0, x: -30 }, {
+      scrollTrigger: { trigger: '#bid', start: 'top 70%', toggleActions: 'play reverse play reverse' },
+      opacity: 1, x: 0, duration: 0.8, ease: 'power2.out',
+    });
+    gsap.fromTo('#bid-visual', { opacity: 0, x: 30 }, {
+      scrollTrigger: { trigger: '#bid', start: 'top 70%', toggleActions: 'play reverse play reverse' },
+      opacity: 1, x: 0, duration: 0.8, ease: 'power2.out',
+    });
+
+    // ===== 报销管理 ScrollTrigger =====
+    gsap.fromTo('#proc-title', { opacity: 0, y: 24 }, {
+      scrollTrigger: { trigger: '#process', start: 'top 80%', toggleActions: 'play reverse play reverse' },
+      opacity: 1, y: 0, duration: 0.8,
+    });
+    gsap.fromTo('#proc-desc', { opacity: 0, y: 16 }, {
+      scrollTrigger: { trigger: '#process', start: 'top 80%', toggleActions: 'play reverse play reverse' },
+      opacity: 1, y: 0, duration: 0.6,
+    });
+
+    gsap.fromTo('[data-step]', { opacity: 0, y: 30 }, {
+      scrollTrigger: { trigger: '#process', start: 'top 65%', toggleActions: 'play reverse play reverse' },
+      opacity: 1, y: 0, duration: 0.7, stagger: 0.15, ease: 'power2.out',
+    });
+
+    gsap.to('#process-svg-fill', {
+      scrollTrigger: { trigger: '#process', start: 'top 60%', end: 'bottom 60%', scrub: 1 },
+      attr: { x2: '100%' },
+    });
+
+    gsap.fromTo('#process-tips', { opacity: 0, y: 16 }, {
+      scrollTrigger: { trigger: '#process-tips', start: 'top 85%', toggleActions: 'play reverse play reverse' },
+      opacity: 1, y: 0, duration: 0.6,
+    });
+
+    // ===== 数据概览 ScrollTrigger + 计数器 =====
+    gsap.fromTo('#stat-title', { opacity: 0, y: 24 }, {
+      scrollTrigger: { trigger: '#stats', start: 'top 80%', toggleActions: 'play reverse play reverse' },
+      opacity: 1, y: 0, duration: 0.8,
+    });
+    gsap.fromTo('#stat-desc', { opacity: 0, y: 16 }, {
+      scrollTrigger: { trigger: '#stats', start: 'top 80%', toggleActions: 'play reverse play reverse' },
+      opacity: 1, y: 0, duration: 0.6,
+    });
+
+    gsap.fromTo('[data-stat]', { opacity: 0, y: 20 }, {
+      scrollTrigger: { trigger: '#stats', start: 'top 70%', toggleActions: 'play reverse play reverse' },
+      opacity: 1, y: 0, duration: 0.8, ease: 'power2.out',
+      onComplete: startCounters,
+      onReverseComplete: resetCounters,
+    });
+
+    function startCounters() {
+      document.querySelectorAll('[data-count]').forEach((el) => {
+        const target = parseInt(el.dataset.count);
+        const obj = { val: 0 };
+        el._counterTween = gsap.to(obj, {
+          val: target,
+          duration: 2,
+          ease: 'power1.out',
+          onUpdate: () => {
+            el.textContent = Math.round(obj.val) + (target >= 10 ? '+' : '%');
+          },
+        });
+      });
+    }
+    function resetCounters() {
+      document.querySelectorAll('[data-count]').forEach((el) => {
+        if (el._counterTween) el._counterTween.kill();
+        el.textContent = '0';
+      });
+    }
+
+    // ===== Aurora WebGL 背景 (Stats区) =====
+    (function initAurora() {
+      const container = document.getElementById('aurora-bg');
+      if (!container) return;
+
+      const script = document.createElement('script');
+      script.type = 'module';
+      script.textContent = `
+      import { Renderer, Program, Mesh, Color, Triangle } from 'https://esm.sh/ogl@1.0.11';
+
+      const VERT = \`
+      attribute vec2 position;
+      varying vec2 vUv;
+      void main() {
+        vUv = position * 0.5 + 0.5;
+        gl_Position = vec4(position, 0.0, 1.0);
+      }\`;
+
+      const FRAG = \`
+      precision highp float;
+      uniform float uTime;
+      uniform float uAmplitude;
+      uniform vec3 uColor0;
+      uniform vec3 uColor1;
+      uniform vec3 uColor2;
+      uniform vec2 uResolution;
+      uniform float uBlend;
+      varying vec2 vUv;
+
+      vec3 permute(vec3 x) { return mod(((x*34.0)+1.0)*x, 289.0); }
+
+      float snoise(vec2 v){
+        const vec4 C = vec4(0.211324865405187,0.366025403784439,-0.577350269189626,0.024390243902439);
+        vec2 i = floor(v + dot(v, C.yy));
+        vec2 x0 = v - i + dot(i, C.xx);
+        vec2 i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+        vec4 x12 = x0.xyxy + C.xxzz;
+        x12.xy -= i1;
+        i = mod(i, 289.0);
+        vec3 p = permute(permute(i.y + vec3(0.0, i1.y, 1.0)) + i.x + vec3(0.0, i1.x, 1.0));
+        vec3 m = max(0.5 - vec3(dot(x0,x0), dot(x12.xy,x12.xy), dot(x12.zw,x12.zw)), 0.0);
+        m = m*m; m = m*m;
+        vec3 x = 2.0 * fract(p * C.www) - 1.0;
+        vec3 h = abs(x) - 0.5;
+        vec3 ox = floor(x + 0.5);
+        vec3 a0 = x - ox;
+        m *= 1.79284291400159 - 0.85373472095314 * (a0*a0 + h*h);
+        vec3 g;
+        g.x = a0.x * x0.x + h.x * x0.y;
+        g.yz = a0.yz * x12.xz + h.yz * x12.yw;
+        return 130.0 * dot(m, g);
+      }
+
+      void main() {
+        vec2 uv = vUv;
+        vec3 c0 = uColor0;
+        vec3 c1 = uColor1;
+        vec3 c2 = uColor2;
+        float t = uv.x;
+        vec3 rampColor = t < 0.5 ? mix(c0, c1, t * 2.0) : mix(c1, c2, (t - 0.5) * 2.0);
+        float height = snoise(vec2(uv.x * 2.0 + uTime * 0.1, uTime * 0.25)) * 0.5 * uAmplitude;
+        height = exp(height);
+        height = (uv.y * 2.0 - height + 0.2);
+        float intensity = 0.6 * height;
+        float midPoint = 0.20;
+        float auroraAlpha = smoothstep(midPoint - uBlend * 0.5, midPoint + uBlend * 0.5, intensity);
+        vec3 auroraColor = intensity * rampColor;
+        gl_FragColor = vec4(auroraColor * auroraAlpha, auroraAlpha * 0.5);
+      }\`;
+
+      const ctn = document.getElementById('aurora-bg');
+      if (!ctn) return;
+
+      const renderer = new Renderer({ alpha: true, premultipliedAlpha: true, antialias: true });
+      const gl = renderer.gl;
+      gl.clearColor(0, 0, 0, 0);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.canvas.style.backgroundColor = 'transparent';
+
+      const geometry = new Triangle(gl);
+      if (geometry.attributes.uv) delete geometry.attributes.uv;
+
+      const colorStops = ['#052E16','#22C55E','#A7F3D0'].map(hex => {
+        const c = new Color(hex);
+        return [c.r, c.g, c.b];
+      });
+
+      const program = new Program(gl, {
+        vertex: VERT, fragment: FRAG,
+        uniforms: {
+          uTime: { value: 0 },
+          uAmplitude: { value: 1.0 },
+          uColor0: { value: colorStops[0] },
+          uColor1: { value: colorStops[1] },
+          uColor2: { value: colorStops[2] },
+          uResolution: { value: [ctn.offsetWidth, ctn.offsetHeight] },
+          uBlend: { value: 0.5 },
+        }
+      });
+
+      const mesh = new Mesh(gl, { geometry, program });
+      ctn.appendChild(gl.canvas);
+
+      function resize() {
+        if (!ctn) return;
+        const w = ctn.offsetWidth, h = ctn.offsetHeight;
+        renderer.setSize(w, h);
+        program.uniforms.uResolution.value = [w, h];
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      function update(t) {
+        requestAnimationFrame(update);
+        program.uniforms.uTime.value = t * 0.001;
+        renderer.render({ scene: mesh });
+      }
+      requestAnimationFrame(update);
+      `;
+      document.head.appendChild(script);
+    })();
+
+    // ===== 社团风采 ScrollTrigger =====
+    gsap.fromTo('#clubs-title', { opacity: 0, y: 24 }, {
+      scrollTrigger: { trigger: '#clubs', start: 'top 80%', toggleActions: 'play reverse play reverse' },
+      opacity: 1, y: 0, duration: 0.8,
+    });
+    gsap.fromTo('#clubs-desc', { opacity: 0, y: 16 }, {
+      scrollTrigger: { trigger: '#clubs', start: 'top 80%', toggleActions: 'play reverse play reverse' },
+      opacity: 1, y: 0, duration: 0.6,
+    });
+    gsap.fromTo('[data-pc-card]', { opacity: 0, y: 30, scale: 0.95 }, {
+      scrollTrigger: { trigger: '#clubs', start: 'top 70%', toggleActions: 'play reverse play reverse' },
+      opacity: 1, y: 0, scale: 1, duration: 0.8, stagger: 0.1, ease: 'power2.out',
+    });
+
+    // ProfileCard vanilla JS tilt engine (from react-bits)
+    (function initProfileCards() {
+      const clamp = (v, min = 0, max = 100) => Math.min(Math.max(v, min), max);
+      const round = (v, p = 3) => parseFloat(v.toFixed(p));
+      const adjust = (v, fMin, fMax, tMin, tMax) => round(tMin + ((tMax - tMin) * (v - fMin)) / (fMax - fMin));
+
+      document.querySelectorAll('[data-pc-card]').forEach(wrapper => {
+        const shell = wrapper.querySelector('.pc-card-shell');
+        if (!shell) return;
+
+        let rafId = null, running = false, lastTs = 0;
+        let currentX = 0, currentY = 0, targetX = 0, targetY = 0;
+        const DEFAULT_TAU = 0.14, INITIAL_TAU = 0.6;
+        let initialUntil = 0, enterTimer = null, leaveRaf = null;
+
+        function setVarsFromXY(x, y) {
+          const w = shell.clientWidth || 1, h = shell.clientHeight || 1;
+          const percentX = clamp((100 / w) * x), percentY = clamp((100 / h) * y);
+          const centerX = percentX - 50, centerY = percentY - 50;
+          wrapper.style.setProperty('--pointer-x', percentX + '%');
+          wrapper.style.setProperty('--pointer-y', percentY + '%');
+          wrapper.style.setProperty('--background-x', adjust(percentX, 0, 100, 35, 65) + '%');
+          wrapper.style.setProperty('--background-y', adjust(percentY, 0, 100, 35, 65) + '%');
+          wrapper.style.setProperty('--pointer-from-center', clamp(Math.hypot(percentY - 50, percentX - 50) / 50, 0, 1));
+          wrapper.style.setProperty('--pointer-from-top', percentY / 100);
+          wrapper.style.setProperty('--pointer-from-left', percentX / 100);
+          wrapper.style.setProperty('--rotate-x', round(-(centerX / 5)) + 'deg');
+          wrapper.style.setProperty('--rotate-y', round(centerY / 4) + 'deg');
+        }
+
+        function step(ts) {
+          if (!running) return;
+          if (lastTs === 0) lastTs = ts;
+          const dt = (ts - lastTs) / 1000;
+          lastTs = ts;
+          const tau = ts < initialUntil ? INITIAL_TAU : DEFAULT_TAU;
+          const k = 1 - Math.exp(-dt / tau);
+          currentX += (targetX - currentX) * k;
+          currentY += (targetY - currentY) * k;
+          setVarsFromXY(currentX, currentY);
+          const stillFar = Math.abs(targetX - currentX) > 0.05 || Math.abs(targetY - currentY) > 0.05;
+          if (stillFar || document.hasFocus()) { rafId = requestAnimationFrame(step); }
+          else { running = false; lastTs = 0; if (rafId) { cancelAnimationFrame(rafId); rafId = null; } }
+        }
+
+        function start() { if (running) return; running = true; lastTs = 0; rafId = requestAnimationFrame(step); }
+        function getOffsets(evt, el) { const rect = el.getBoundingClientRect(); return { x: evt.clientX - rect.left, y: evt.clientY - rect.top }; }
+
+        // Initial entrance animation
+        currentX = (shell.clientWidth || 0) - 70; currentY = 60;
+        setVarsFromXY(currentX, currentY);
+        targetX = shell.clientWidth / 2; targetY = shell.clientHeight / 2;
+        initialUntil = performance.now() + 1200;
+        start();
+
+        shell.addEventListener('pointerenter', (e) => {
+          shell.classList.add('active'); shell.classList.add('entering');
+          if (enterTimer) clearTimeout(enterTimer);
+          enterTimer = setTimeout(() => shell.classList.remove('entering'), 180);
+          const { x, y } = getOffsets(e, shell);
+          targetX = x; targetY = y; start();
+        });
+        shell.addEventListener('pointermove', (e) => {
+          const { x, y } = getOffsets(e, shell);
+          targetX = x; targetY = y; start();
+        });
+        shell.addEventListener('pointerleave', () => {
+          targetX = shell.clientWidth / 2; targetY = shell.clientHeight / 2; start();
+          const checkSettle = () => {
+            const settled = Math.hypot(targetX - currentX, targetY - currentY) < 0.6;
+            if (settled) { shell.classList.remove('active'); leaveRaf = null; }
+            else { leaveRaf = requestAnimationFrame(checkSettle); }
+          };
+          if (leaveRaf) cancelAnimationFrame(leaveRaf);
+          leaveRaf = requestAnimationFrame(checkSettle);
+        });
+      });
+    })();
+
+    // ===== 发展历程 ScrollTrigger =====
+    gsap.fromTo('#milestone-title', { opacity: 0, y: 24 }, {
+      scrollTrigger: { trigger: '#milestones', start: 'top 80%', toggleActions: 'play reverse play reverse' },
+      opacity: 1, y: 0, duration: 0.8,
+    });
+    gsap.fromTo('#milestone-desc', { opacity: 0, y: 16 }, {
+      scrollTrigger: { trigger: '#milestones', start: 'top 80%', toggleActions: 'play reverse play reverse' },
+      opacity: 1, y: 0, duration: 0.6,
+    });
+    gsap.fromTo('[data-milestone]', { opacity: 0, y: 20 }, {
+      scrollTrigger: { trigger: '#milestones', start: 'top 70%', toggleActions: 'play reverse play reverse' },
+      opacity: 1, y: 0, duration: 0.6, stagger: 0.2, ease: 'power2.out',
+    });
+
+    // ===== CTA ScrollTrigger =====
+    gsap.fromTo('#cta-title', { opacity: 0, y: 24 }, {
+      scrollTrigger: { trigger: '#start', start: 'top 80%', toggleActions: 'play reverse play reverse' },
+      opacity: 1, y: 0, duration: 0.8,
+    });
+    gsap.fromTo('#cta-desc', { opacity: 0, y: 16 }, {
+      scrollTrigger: { trigger: '#start', start: 'top 80%', toggleActions: 'play reverse play reverse' },
+      opacity: 1, y: 0, duration: 0.6,
+    });
+    gsap.fromTo('#cta-sub', { opacity: 0, y: 12 }, {
+      scrollTrigger: { trigger: '#start', start: 'top 80%', toggleActions: 'play reverse play reverse' },
+      opacity: 1, y: 0, duration: 0.5,
+    });
+    gsap.fromTo('#cta-buttons', { opacity: 0, y: 16 }, {
+      scrollTrigger: { trigger: '#start', start: 'top 80%', toggleActions: 'play reverse play reverse' },
+      opacity: 1, y: 0, duration: 0.7,
+    });
+    gsap.fromTo('#cta-faq', { opacity: 0, y: 12 }, {
+      scrollTrigger: { trigger: '#cta-faq', start: 'top 90%', toggleActions: 'play reverse play reverse' },
+      opacity: 1, y: 0, duration: 0.6,
+    });
+
+    // ===== SpotlightCard 初始化 =====
+    document.querySelectorAll('.spotlight-card').forEach(card => {
+      card.addEventListener('mousemove', e => {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+        card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+      });
+    });
+
+    // ===== ClickSpark 初始化 =====
+    (function initClickSpark() {
+      const canvases = [
+        { canvas: document.getElementById('spark-canvas'), color: '#22C55E' },
+        { canvas: document.getElementById('spark-canvas-2'), color: '#22C55E' },
+        { canvas: document.getElementById('spark-canvas-3'), color: '#22C55E' },
+      ];
+      canvases.forEach(({ canvas, color }) => {
+        if (!canvas) return;
+        const parent = canvas.parentElement;
+        if (!parent) return;
+
+        const sparks = [];
+        const sparkCount = 8;
+        const sparkRadius = 20;
+        const duration = 400;
+
+        function resizeCanvas() {
+          const { width, height } = parent.getBoundingClientRect();
+          canvas.width = width;
+          canvas.height = height;
+          canvas.style.width = width + 'px';
+          canvas.style.height = height + 'px';
+        }
+        resizeCanvas();
+        const ro = new ResizeObserver(resizeCanvas);
+        ro.observe(parent);
+
+        const ctx = canvas.getContext('2d');
+
+        function draw(timestamp) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          for (let i = sparks.length - 1; i >= 0; i--) {
+            const s = sparks[i];
+            const elapsed = timestamp - s.startTime;
+            if (elapsed >= duration) { sparks.splice(i, 1); continue; }
+            const progress = elapsed / duration;
+            const eased = progress * (2 - progress);
+            const distance = eased * sparkRadius;
+            const lineLength = 8 * (1 - eased);
+            const x1 = s.x + distance * Math.cos(s.angle);
+            const y1 = s.y + distance * Math.sin(s.angle);
+            const x2 = s.x + (distance + lineLength) * Math.cos(s.angle);
+            const y2 = s.y + (distance + lineLength) * Math.sin(s.angle);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.5;
+            ctx.globalAlpha = 1 - progress;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+          }
+          requestAnimationFrame(draw);
+        }
+        requestAnimationFrame(draw);
+
+        parent.addEventListener('click', e => {
+          const rect = canvas.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          const now = performance.now();
+          for (let i = 0; i < sparkCount; i++) {
+            sparks.push({ x, y, angle: (2 * Math.PI * i) / sparkCount, startTime: now });
+          }
+        });
+      });
+    })();
+
+    // ===== LogoLoop =====
+    (function initLogoLoop() {
+      const track = document.getElementById('logo-loop-track');
+      if (!track) return;
+      const speed = 0.5;
+      let posX = 0;
+      function animate() {
+        posX -= speed;
+        const w = track.scrollWidth / 2;
+        if (posX <= -w) posX += w;
+        track.style.transform = `translateX(${posX}px)`;
+        requestAnimationFrame(animate);
+      }
+      requestAnimationFrame(animate);
+    })();
+
+    // ===== 公告条滚动隐藏效果 =====
+    ScrollTrigger.create({
+      start: 'top -80',
+      onUpdate: (self) => {
+        if (self.direction === 1 && self.scroll() > 80) {
+          gsap.to('#announce', { y: -30, duration: 0.3, ease: 'power2.in' });
+        } else {
+          gsap.to('#announce', { y: 0, duration: 0.3, ease: 'power2.out' });
+        }
+      },
+    });
+
+    // ===== prefers-reduced-motion 支持 =====
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) {
+      gsap.globalTimeline.timeScale(0);
+      ScrollTrigger.getAll().forEach((st) => st.kill());
+      document.querySelectorAll('.decrypt-cursor, .star-border .border-gradient-bottom, .star-border .border-gradient-top, .noise-overlay').forEach(el => {
+        el.style.display = 'none';
+      });
+      document.querySelectorAll('[style*="opacity:0"], [style*="opacity: 0"]').forEach(el => {
+        el.style.opacity = '1';
+        el.style.transform = 'none';
+        el.style.filter = 'none';
+      });
+    }
+
+    // ===== MagicBento 初始化 =====
+    if (!prefersReducedMotion) {
+    (function initMagicBento() {
+      const isMobile = window.innerWidth < 768;
+      if (isMobile) return;
+
+      const PARTICLE_COUNT = 12;
+      const SPOTLIGHT_RADIUS = 300;
+      const GLOW_COLOR = '34,197,94';
+      const cards = document.querySelectorAll('.mb-card');
+      if (!cards.length) return;
+
+      const spotlight = document.createElement('div');
+      spotlight.className = 'global-spotlight';
+      spotlight.style.cssText = `
+        position: fixed; top: 0; left: 0; width: 800px; height: 800px;
+        border-radius: 50%; pointer-events: none;
+        background: radial-gradient(circle, rgba(${GLOW_COLOR},0.08) 0%, transparent 70%);
+        transform: translate(-50%, -50%); opacity: 0;
+        z-index: 200; mix-blend-mode: screen;
+        will-change: transform, opacity;
+      `;
+      document.body.appendChild(spotlight);
+
+      const particlePools = new Map();
+      cards.forEach(card => {
+        const pool = [];
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+          const p = document.createElement('div');
+          p.className = 'mb-particle';
+          p.style.opacity = '0';
+          card.appendChild(p);
+          pool.push(p);
+        }
+        particlePools.set(card, pool);
+      });
+
+      document.addEventListener('mousemove', (e) => {
+        gsap.to(spotlight, {
+          x: e.clientX, y: e.clientY, opacity: 0.6,
+          duration: 0.5, ease: 'power2.out',
+        });
+        cards.forEach(card => {
+          const rect = card.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const dist = Math.hypot(e.clientX - cx, e.clientY - cy);
+          const maxDist = SPOTLIGHT_RADIUS * 2;
+          const intensity = Math.max(0, 1 - dist / maxDist);
+          card.style.setProperty('--glow-intensity', intensity);
+          const relX = ((e.clientX - rect.left) / rect.width) * 100;
+          const relY = ((e.clientY - rect.top) / rect.height) * 100;
+          card.style.setProperty('--glow-x', relX + '%');
+          card.style.setProperty('--glow-y', relY + '%');
+        });
+      });
+
+      document.addEventListener('mouseleave', () => {
+        gsap.to(spotlight, { opacity: 0, duration: 0.4 });
+      });
+
+      cards.forEach(card => {
+        const pool = particlePools.get(card);
+        let particleAnims = [];
+        let isHovered = false;
+
+        card.addEventListener('mouseenter', () => {
+          isHovered = true;
+          pool.forEach((particle, i) => {
+            const angle = (Math.PI * 2 / PARTICLE_COUNT) * i + Math.random() * 0.5;
+            const distance = 30 + Math.random() * 80;
+            const startX = 50 + (Math.random() - 0.5) * 30;
+            const startY = 50 + (Math.random() - 0.5) * 30;
+            const size = 2 + Math.random() * 4;
+            gsap.set(particle, { x: startX + '%', y: startY + '%', width: size, height: size, opacity: 0, scale: 0 });
+            const anim = gsap.to(particle, {
+              x: `+=${Math.cos(angle) * distance}%`, y: `+=${Math.sin(angle) * distance}%`,
+              opacity: 0.8, scale: 1, duration: 0.8 + Math.random() * 0.6, delay: i * 0.03, ease: 'power2.out',
+              onComplete: () => { gsap.to(particle, { opacity: 0, scale: 0.3, duration: 0.6 + Math.random() * 0.4, ease: 'power2.in' }); }
+            });
+            particleAnims.push(anim);
+          });
+        });
+
+        card.addEventListener('mouseleave', () => {
+          isHovered = false;
+          particleAnims.forEach(a => a.kill());
+          particleAnims = [];
+          pool.forEach(p => { gsap.to(p, { opacity: 0, scale: 0, duration: 0.3, ease: 'power2.in' }); });
+          gsap.to(card, { rotateX: 0, rotateY: 0, duration: 0.5, ease: 'power2.out' });
+          gsap.to(card, { x: 0, y: 0, duration: 0.5, ease: 'power2.out' });
+        });
+
+        card.addEventListener('mousemove', (e) => {
+          if (!isHovered) return;
+          const rect = card.getBoundingClientRect();
+          const dx = e.clientX - rect.left - rect.width / 2;
+          const dy = e.clientY - rect.top - rect.height / 2;
+          gsap.to(card, { rotateX: -(dy / (rect.height/2)) * 8, rotateY: (dx / (rect.width/2)) * 8, transformPerspective: 800, duration: 0.3, ease: 'power2.out' });
+          gsap.to(card, { x: dx * 0.03, y: dy * 0.03, duration: 0.3, ease: 'power2.out' });
+        });
+
+        card.addEventListener('click', (e) => {
+          const rect = card.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          const maxDim = Math.max(rect.width, rect.height);
+          const ripple = document.createElement('div');
+          ripple.className = 'mb-ripple';
+          ripple.style.cssText = `left:${x}px;top:${y}px;width:${maxDim*2}px;height:${maxDim*2}px;transform:translate(-50%,-50%) scale(0);background:radial-gradient(circle,rgba(${GLOW_COLOR},0.35) 0%,transparent 70%)`;
+          card.appendChild(ripple);
+          gsap.to(ripple, { scale: 1, opacity: 0, duration: 0.8, ease: 'power2.out', onComplete: () => ripple.remove() });
+        });
+      });
+    })();
+    } // end if (!prefersReducedMotion)
+  </script>
+
+</body>
+</html>
