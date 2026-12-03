@@ -1087,7 +1087,7 @@
     }
 
     /* ===== Assign hierarchy tree ===== */
-    .hierarchy-tree svg text {
+    .hierarchy-card svg text {
       font-family: 'Noto Sans SC', sans-serif;
     }
 
@@ -1505,40 +1505,106 @@
         <div class="hierarchy-card" id="hierarchy-visual" >
           <div class="spotlight-card p-6" style="--spotlight-color: rgba(34,197,94,0.06)">
             <h3 class="font-display font-600 text-dark text-sm mb-5">层级指派关系</h3>
-            <svg id="hierarchy-svg" viewBox="0 0 400 300" class="w-full" style="max-width:400px">
+            <svg id="hierarchy-svg" viewBox="0 0 400 320" class="w-full" style="max-width:440px">
+              <defs>
+                <linearGradient id="hg-bg" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#FCFEFD" />
+                  <stop offset="100%" stop-color="#F1F9F4" />
+                </linearGradient>
+                <linearGradient id="hg-leader" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#FFFDF5" />
+                  <stop offset="100%" stop-color="#FDE9A6" />
+                </linearGradient>
+                <linearGradient id="hg-dept" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#F7FAFF" />
+                  <stop offset="100%" stop-color="#C9DEFF" />
+                </linearGradient>
+                <linearGradient id="hg-club" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#FFFBF5" />
+                  <stop offset="100%" stop-color="#FEDCB4" />
+                </linearGradient>
+                <linearGradient id="hg-member" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#F8FEF9" />
+                  <stop offset="100%" stop-color="#C6F2D4" />
+                </linearGradient>
+                <filter id="hg-shadow" x="-20%" y="-30%" width="140%" height="170%">
+                  <feDropShadow dx="0" dy="2.5" stdDeviation="3" flood-color="#052E16" flood-opacity="0.12" />
+                </filter>
+              </defs>
+
+              <!-- 背景底板 -->
+              <rect x="1" y="1" width="398" height="318" rx="16" fill="url(#hg-bg)" stroke="#E4F2E9" />
+
+              <!-- 连线：领导 → 部门 / 社团 -->
+              <g fill="none" stroke="#A8B3AE" stroke-width="1.5" stroke-linecap="round">
+                <path class="hierarchy-line" d="M200 56 V78 Q200 86 192 86 H103 Q95 86 95 94 V106" />
+                <path class="hierarchy-line" d="M200 56 V78 Q200 86 208 86 H297 Q305 86 305 94 V106" />
+                <path class="hierarchy-line" d="M95 154 V206" />
+                <path class="hierarchy-line" d="M305 154 V206" />
+              </g>
+
               <!-- 学校领导 -->
-              <rect x="145" y="10" width="110" height="36" rx="8" fill="#FEF3C7" stroke="#EAB308" stroke-width="1"/>
-              <text x="200" y="33" text-anchor="middle" fill="#92400E" font-size="12" font-weight="600">学校领导</text>
-              <!-- 连线：领导→学生会部门 -->
-              <line x1="175" y1="46" x2="100" y2="90" stroke="#d1d5db" stroke-width="1.5" class="hierarchy-line"/>
-              <!-- 连线：领导→社团 -->
-              <line x1="225" y1="46" x2="300" y2="90" stroke="#d1d5db" stroke-width="1.5" class="hierarchy-line"/>
+              <g filter="url(#hg-shadow)">
+                <rect x="130" y="12" width="140" height="44" rx="12" fill="url(#hg-leader)" stroke="#F59E0B" stroke-width="1.2" />
+              </g>
+              <rect x="160" y="23" width="22" height="22" rx="7" fill="#F59E0B" />
+              <text x="171" y="38" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">校</text>
+              <text x="192" y="39" fill="#92400E" font-size="12" font-weight="600">学校领导</text>
+
               <!-- 学生会部门 -->
-              <rect x="35" y="90" width="130" height="36" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1"/>
-              <text x="100" y="113" text-anchor="middle" fill="#1E40AF" font-size="11" font-weight="600">学生会部门</text>
+              <g filter="url(#hg-shadow)">
+                <rect x="20" y="108" width="150" height="44" rx="12" fill="url(#hg-dept)" stroke="#3B82F6" stroke-width="1.2" />
+              </g>
+              <rect x="49" y="119" width="22" height="22" rx="7" fill="#3B82F6" />
+              <text x="60" y="134" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">部</text>
+              <text x="81" y="135" fill="#1E3A8A" font-size="12" font-weight="600">学生会部门</text>
+
               <!-- 社团 -->
-              <rect x="235" y="90" width="130" height="36" rx="8" fill="#FFF7ED" stroke="#F97316" stroke-width="1"/>
-              <text x="300" y="113" text-anchor="middle" fill="#9A3412" font-size="11" font-weight="600">社团</text>
-              <!-- 连线：学生会→指定成员 -->
-              <line x1="100" y1="126" x2="100" y2="180" stroke="#d1d5db" stroke-width="1.5" class="hierarchy-line"/>
-              <!-- 连线：社团→指定成员 -->
-              <line x1="300" y1="126" x2="300" y2="180" stroke="#d1d5db" stroke-width="1.5" class="hierarchy-line"/>
+              <g filter="url(#hg-shadow)">
+                <rect x="230" y="108" width="150" height="44" rx="12" fill="url(#hg-club)" stroke="#F97316" stroke-width="1.2" />
+              </g>
+              <rect x="277" y="119" width="22" height="22" rx="7" fill="#F97316" />
+              <text x="288" y="134" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">社</text>
+              <text x="309" y="135" fill="#9A3412" font-size="12" font-weight="600">社团</text>
+
               <!-- 学生会指定成员 -->
-              <rect x="35" y="180" width="130" height="36" rx="8" fill="#F0FDF4" stroke="#22C55E" stroke-width="1"/>
-              <text x="100" y="203" text-anchor="middle" fill="#166534" font-size="11" font-weight="600">指定成员</text>
+              <g filter="url(#hg-shadow)">
+                <rect x="20" y="208" width="150" height="44" rx="12" fill="url(#hg-member)" stroke="#22C55E" stroke-width="1.2" />
+              </g>
+              <rect x="55" y="219" width="22" height="22" rx="7" fill="#16A34A" />
+              <text x="66" y="234" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">员</text>
+              <text x="87" y="235" fill="#14532D" font-size="12" font-weight="600">指定成员</text>
+
               <!-- 社团指定成员 -->
-              <rect x="235" y="180" width="130" height="36" rx="8" fill="#F0FDF4" stroke="#22C55E" stroke-width="1"/>
-              <text x="300" y="203" text-anchor="middle" fill="#166534" font-size="11" font-weight="600">指定成员</text>
-              <!-- 发布人标签 -->
-              <text x="200" y="270" text-anchor="middle" fill="#9CA3AF" font-size="10">发布人角色</text>
-              <rect x="80" y="248" width="50" height="18" rx="9" fill="#FEF3C7"/>
-              <text x="105" y="261" text-anchor="middle" fill="#92400E" font-size="9" font-weight="600">领导</text>
-              <rect x="138" y="248" width="50" height="18" rx="9" fill="#DBEAFE"/>
-              <text x="163" y="261" text-anchor="middle" fill="#1E40AF" font-size="9" font-weight="600">老师</text>
-              <rect x="196" y="248" width="66" height="18" rx="9" fill="#F3E8FF"/>
-              <text x="229" y="261" text-anchor="middle" fill="#6B21A8" font-size="9" font-weight="600">学生会干部</text>
-              <rect x="270" y="248" width="66" height="18" rx="9" fill="#FFF7ED"/>
-              <text x="303" y="261" text-anchor="middle" fill="#9A3412" font-size="9" font-weight="600">社团社长</text>
+              <g filter="url(#hg-shadow)">
+                <rect x="230" y="208" width="150" height="44" rx="12" fill="url(#hg-member)" stroke="#22C55E" stroke-width="1.2" />
+              </g>
+              <rect x="265" y="219" width="22" height="22" rx="7" fill="#16A34A" />
+              <text x="276" y="234" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">员</text>
+              <text x="297" y="235" fill="#14532D" font-size="12" font-weight="600">指定成员</text>
+
+              <!-- 发布人角色图例 -->
+              <text x="200" y="283" text-anchor="middle" fill="#8A948F" font-size="9.5" letter-spacing="1">发布人角色</text>
+              <g>
+                <rect x="61" y="290" width="52" height="20" rx="10" fill="#FEF3C7" stroke="#F59E0B" stroke-opacity="0.45" />
+                <circle cx="73" cy="300" r="3" fill="#F59E0B" />
+                <text x="81" y="303" fill="#92400E" font-size="9" font-weight="600">领导</text>
+              </g>
+              <g>
+                <rect x="119" y="290" width="52" height="20" rx="10" fill="#DBEAFE" stroke="#3B82F6" stroke-opacity="0.45" />
+                <circle cx="131" cy="300" r="3" fill="#3B82F6" />
+                <text x="139" y="303" fill="#1E40AF" font-size="9" font-weight="600">老师</text>
+              </g>
+              <g>
+                <rect x="177" y="290" width="78" height="20" rx="10" fill="#F3E8FF" stroke="#A855F7" stroke-opacity="0.45" />
+                <circle cx="189" cy="300" r="3" fill="#A855F7" />
+                <text x="197" y="303" fill="#6B21A8" font-size="9" font-weight="600">学生会干部</text>
+              </g>
+              <g>
+                <rect x="261" y="290" width="72" height="20" rx="10" fill="#FFF7ED" stroke="#F97316" stroke-opacity="0.45" />
+                <circle cx="273" cy="300" r="3" fill="#F97316" />
+                <text x="281" y="303" fill="#9A3412" font-size="9" font-weight="600">社团社长</text>
+              </g>
             </svg>
           </div>
         </div>
